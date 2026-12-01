@@ -39,9 +39,10 @@ describe('collision', () => {
 describe('office layout', () => {
   it('names the rooms players walk through', () => {
     expect(roomAt(office.rooms, 40, 8)).toBe('Kitchen');
-    expect(roomAt(office.rooms, 26, 28)).toBe('Edit Bay');
-    expect(roomAt(office.rooms, 6, 28)).toBe('Edit Suite');
-    expect(roomAt(office.rooms, 60, 22)).toBe('Glass Office');
+    expect(roomAt(office.rooms, 26, 28)).toBe('The Edit Suite');
+    expect(roomAt(office.rooms, 6, 28)).toBe('Studio');
+    expect(roomAt(office.rooms, 60, 20)).toBe('North Office');
+    expect(roomAt(office.rooms, 60, 26)).toBe('South Office');
     expect(roomAt(office.rooms, 45, 30)).toBe('Main Floor');
   });
 

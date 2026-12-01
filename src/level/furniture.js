@@ -318,7 +318,7 @@ const B = {
     const g = new THREE.Group();
     // Light-grey gloss like the kitchen render. The top surface is Bill's
     // favourite hideout, so it gets a slightly darker, dusty finish.
-    box(g, f.w, f.h, f.d, '#cfccc6', 0, 0, 0, { roughness: 0.2, metalness: 0.1 });
+    box(g, f.w, f.h, f.d, f.c || '#cfccc6', 0, 0, 0, { roughness: 0.2, metalness: 0.1 });
     box(g, f.w - 0.04, 0.02, f.d - 0.04, '#a9a49b', 0, f.h, 0, { roughness: 1 });
     const doors = Math.max(1, Math.round(f.w / 1.3));
     for (let i = 1; i < doors; i++) box(g, 0.05, f.h - 0.1, 0.03, '#8f8b84', -f.w / 2 + (f.w / doors) * i, 0.05, f.d / 2 + 0.01);
@@ -466,6 +466,28 @@ const B = {
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.2), mat('#1f3a44', { emissive: '#28505c', emissiveIntensity: 0.5 }));
     glass.position.set(0, 1.4, 0.81);
     g.add(glass);
+    return g;
+  },
+
+  toilet() {
+    const g = new THREE.Group();
+    const white = '#f4f4f2';
+    box(g, 1.3, 1.3, 0.6, white, 0, 1.1, -0.55);
+    cyl(g, 0.38, 0.3, 1.3, white, 0, 0, 0.15, 16);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 18), mat(white));
+    seat.scale.z = 1.25;
+    seat.position.set(0, 1.34, 0.2);
+    g.add(seat);
+    return g;
+  },
+
+  vanity(f) {
+    const g = new THREE.Group();
+    const front = f.style === 'rattan' ? '#c9a46a' : '#6b4426';
+    box(g, 2.6, 2.6, 1.7, f.c, 0, 0.3, 0);
+    box(g, 2.4, 2.2, 0.03, front, 0, 0.5, 0.86);
+    box(g, 2.7, 0.15, 1.8, '#f2f2f0', 0, 2.9, 0, { roughness: 0.2 });
+    cyl(g, 0.04, 0.04, 0.5, '#b89a5a', 0, 3.05, -0.55, 8, { metalness: 0.8, roughness: 0.3 });
     return g;
   },
 
@@ -702,6 +724,10 @@ export function footprint(f) {
       return [1.0, 1.0];
     case 'directorchair':
       return [1.7, 1.5];
+    case 'toilet':
+      return [1.2, 1.6];
+    case 'vanity':
+      return [2.6, 1.7];
     case 'monkey':
       return [2.0, 1.7];
     case 'speaker':

@@ -440,6 +440,32 @@ export async function loadTextures() {
     stripe: stripe(),
     woodPanel: woodPanel(),
     shag: shag(),
+    hextile: poster((g, w, h) => {
+      g.fillStyle = '#d9d6cf'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f6f5f1';
+      for (let y = 0; y < h + 20; y += 17) for (let x = 0; x < w + 20; x += 20) { const ox = (y / 17) % 2 ? 10 : 0; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + ox + Math.cos(a) * 9, y + Math.sin(a) * 9); } g.fill(); }
+    }, 1024, 182),
+    marble: poster((g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2fb3c4'); gr.addColorStop(0.5, '#7fd6de'); gr.addColorStop(1, '#1f8fa6');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 4;
+      for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, i * 40); g.bezierCurveTo(w * 0.3, i * 40 + 60, w * 0.6, i * 40 - 50, w, i * 40 + 30); g.stroke(); }
+    }, 256, 320),
+    jungle: poster((g, w, h) => {
+      g.fillStyle = '#121a16'; g.fillRect(0, 0, w, h);
+      const r = rng(77);
+      for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${30 + r() * 30},${60 + r() * 50},${40 + r() * 30},0.8)`; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 26, 3 + r() * 8, r() * 3, 0, Math.PI * 2); g.fill(); }
+    }, 256, 420),
+    neon: (() => { const [c, g] = canvas(512, 112); g.font = 'bold 76px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff2a2a'; g.shadowBlur = 18; g.fillStyle = '#ff5a4a'; g.fillText('DO EPIC SHIT', 256, 58); return finish(c); })(),
+    mirror: poster((g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#dfe8ec'); gr.addColorStop(1, '#8a9aa2'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = '#b89a5a'; g.lineWidth = 14; g.strokeRect(0, 0, w, h); }, 128, 128),
+    herring: poster((g, w, h) => {
+      g.fillStyle = '#cfcac0'; g.fillRect(0, 0, w, h); g.fillStyle = '#efece6';
+      for (let y = -32; y < h + 32; y += 32) for (let x = 0; x < w; x += 32) { g.save(); g.translate(x, y); g.rotate(((x / 32) % 2 ? 1 : -1) * Math.PI / 4); g.fillRect(-14, -5, 28, 10); g.restore(); }
+    }, 256, 320),
+    hexfloor: poster((g, w, h) => {
+      g.fillStyle = '#bdbab2'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f1ec';
+      for (let y = 0; y < h + 20; y += 13) for (let x = 0; x < w + 20; x += 15) { const ox = (y / 13) % 2 ? 7.5 : 0; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + ox + Math.cos(a) * 7, y + Math.sin(a) * 7); } g.fill(); }
+    }, 256, 320),
     acoustic: poster((g, w, h) => { g.fillStyle = '#e9e6df'; g.fillRect(0, 0, w, h); }, 64, 96),
     diamond: diamond(),
     newport: newport(),

@@ -146,7 +146,7 @@ function buildRug(r, tex) {
 function buildDecor(d, tex) {
   const g = new THREE.Group();
   const map = tex[d.tex];
-  if (d.frame) {
+  if (d.frame && !d.flat) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.3, d.h + 0.3, 0.12), mat(d.frame));
     frame.position.z = 0.06;
     g.add(frame);
@@ -159,17 +159,17 @@ function buildDecor(d, tex) {
       roughness: 0.6,
       emissive: '#ffffff',
       emissiveMap: map,
-      emissiveIntensity: d.cutout ? 0.1 : 0.25, // keep the logo red rich, not washed out
+      emissiveIntensity: d.glow ? 0.9 : d.cutout ? 0.1 : 0.25, // keep the logo red rich, not washed out
       // Cutouts (logos with transparent backgrounds) read like paint on the wall.
       ...(d.cutout ? { transparent: true, alphaTest: 0.5 } : {}),
     }),
   );
-  pic.position.z = 0.16; // clear of the frame's front face (0.12)
+  pic.position.z = d.flat ? 0 : 0.16; // clear of the frame's front face (0.12)
   g.add(pic);
   const [nx, nz] = FACE_NORMAL[d.face];
   // Cutouts and plaques sit just off the wall face (walls are up to 0.6 ft thick).
-  const off = d.cutout || d.round ? 0.16 : 0.32;
-  const out = off + (d.proud || 0);
+  const off = d.flat ? 0.22 : d.cutout || d.round ? 0.16 : 0.32;
+  const out = off + (d.proud || 0) - (d.inset || 0);
   g.position.set(d.x + nx * out, d.base ? d.y + d.h / 2 : d.y, d.z + nz * out);
   g.rotation.y = FACE_ROT[d.face];
   return g;

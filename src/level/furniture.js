@@ -47,6 +47,23 @@ const B = {
     const g = new THREE.Group();
     const h = f.h || 2.5;
     const c = f.c || '#8a4b2a';
+    if (f.style === 'hairpin') {
+      box(g, f.w, 0.12, f.d, f.c, 0, h - 0.12, 0);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const leg = box(g, 0.04, h - 0.12, 0.04, '#111', sx * (f.w / 2 - 0.25), 0, sz * (f.d / 2 - 0.2));
+        leg.rotation.x = sz * 0.08;
+      }
+      return g;
+    }
+    if (f.style === 'frame') {
+      box(g, f.w, 0.12, f.d, f.c, 0, h - 0.12, 0, { roughness: 0.5 });
+      box(g, f.w * 0.75, 0.01, f.d * 0.55, '#1a1a1a', 0, h, 0.1);
+      for (const sx of [-1, 1]) {
+        box(g, 0.1, h - 0.12, f.d - 0.1, '#151515', sx * (f.w / 2 - 0.1), 0, 0, { metalness: 0.5, roughness: 0.4 });
+      }
+      box(g, 1.4, h - 0.6, f.d * 0.8, '#ecebe7', f.w / 2 - 1.0, 0.1, 0); // drawer unit
+      return g;
+    }
     if (f.style === 'glass') {
       box(g, f.w, 0.12, f.d, '#f3efe6', 0, h - 0.12, 0, { roughness: 0.3 });
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, 0.06, 0.06, h - 0.12, '#c9c9c9', sx * (f.w / 2 - 0.2), 0, sz * (f.d / 2 - 0.2), 8, { metalness: 0.8, roughness: 0.3 });
@@ -81,14 +98,14 @@ const B = {
     const g = new THREE.Group();
     cyl(g, f.r, f.r, 0.12, f.c, 0, f.h - 0.12, 0, 24);
     cyl(g, 0.08, 0.08, f.h - 0.12, '#444', 0, 0, 0, 8);
-    cyl(g, f.r * 0.5, f.r * 0.5, 0.06, '#444', 0, 0, 0, 16);
+    cyl(g, f.r * 0.5, f.r * 0.5, 0.1, '#444', 0, 0, 0, 16);
     return g;
   },
 
   sofa(f) {
     const g = new THREE.Group();
     const c = f.c || '#777';
-    box(g, f.w, 1.0, f.d, shadeHex(c, 0.85), 0, 0.3, 0);
+    box(g, f.w - 0.06, 1.0, f.d - 0.06, shadeHex(c, 0.85), 0, 0.3, 0);
     box(g, f.w - 1.0, 0.35, f.d - 0.7, c, 0, 1.3, 0.3);
     box(g, f.w, 1.6, 0.7, c, 0, 1.0, -f.d / 2 + 0.35);
     box(g, 0.5, 1.0, f.d, c, -f.w / 2 + 0.25, 1.3, 0);
@@ -143,7 +160,7 @@ const B = {
       return g;
     }
     if (f.style === 'school') {
-      const w = '#d6b689';
+      const w = f.c || '#d6b689';
       box(g, 1.4, 0.1, 1.4, w, 0, 1.5, 0);
       box(g, 1.4, 0.6, 0.08, w, 0, 2.3, -0.65);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, 0.04, 0.04, 1.5, '#2b2b2b', sx * 0.6, 0, sz * 0.6, 6);
@@ -291,7 +308,7 @@ const B = {
   counter(f) {
     const g = new THREE.Group();
     box(g, f.w, f.h - 0.15, f.d - 0.1, f.c, 0, 0, -0.05);
-    box(g, f.w + 0.05, 0.15, f.d, f.top || '#ecebe8', 0, f.h - 0.15, 0, { roughness: 0.4 });
+    box(g, f.w - 0.01, 0.15, f.d, f.top || '#ecebe8', 0, f.h - 0.15, 0, { roughness: 0.4 });
     const doors = Math.max(1, Math.round(f.w / 1.6));
     for (let i = 1; i < doors; i++) box(g, 0.04, f.h - 0.5, 0.03, shadeHex(f.c, 0.75), -f.w / 2 + (f.w / doors) * i, 0.2, f.d / 2 - 0.08);
     return g;
@@ -330,7 +347,7 @@ const B = {
     box(g, 0.12, 0.9, 0.08, '#c8c8c8', 0, 0, -0.1, { metalness: 0.7, roughness: 0.3 });
     box(g, 1.75, 1.15, 0.08, '#cfcfcf', 0, 0.7, 0, { metalness: 0.6, roughness: 0.3 });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.95), mat('#1d3c66', { emissive: '#1a3a6a', emissiveIntensity: 0.8 }));
-    screen.position.set(0, 1.3, 0.045);
+    screen.position.set(0, 1.3, 0.07);
     g.add(screen);
     return g;
   },
@@ -360,6 +377,223 @@ const B = {
     return g;
   },
 
+  // Leaning walnut ladder bookshelf with books and a typewriter.
+  laddershelf(f) {
+    const g = new THREE.Group();
+    const wood = '#6b3f22';
+    for (const sx of [-1, 1]) {
+      const rail = box(g, 0.12, f.h, 0.12, wood, sx * (f.w / 2 - 0.06), 0, 0);
+      rail.rotation.x = 0.12;
+    }
+    const colors = ['#b23a2c', '#2f5d7c', '#e2b23a', '#3a7a4a', '#ece6d6', '#222', '#c46a8a'];
+    for (let i = 0; i < 4; i++) {
+      const y = 0.6 + i * 1.4;
+      const d = f.d * (1 - i * 0.18);
+      box(g, f.w - 0.2, 0.1, d, wood, 0, y, (f.d - d) / -2 + 0.1);
+      if (i === 2) for (let k = 0; k < 14; k++) box(g, 0.13, 0.85 + (k % 3) * 0.08, d * 0.7, colors[k % colors.length], -f.w / 2 + 0.25 + k * 0.15, y + 0.1, 0);
+    }
+    box(g, 0.9, 0.45, 0.7, '#1c1c1c', -0.3, 2.1, 0.05);
+    return g;
+  },
+
+  // Reclaimed-wood monkey sculpture on a wooden base.
+  monkey() {
+    const g = new THREE.Group();
+    const w1 = '#8a6440';
+    const w2 = '#6f8296';
+    box(g, 2.0, 0.2, 1.7, '#6b4a2e');
+    for (const sx of [-1, 1]) box(g, 0.2, 2.0, 0.22, w1, sx * 0.3, 0.2, 0);
+    box(g, 1.2, 1.4, 0.9, w2, 0, 2.1, 0);
+    box(g, 1.3, 0.4, 1.0, w1, 0, 3.2, 0.05);
+    box(g, 1.3, 1.0, 1.1, '#c9b089', 0, 3.6, 0.15);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), mat(w1));
+      ear.rotation.x = Math.PI / 2;
+      ear.position.set(sx * 0.8, 4.1, 0);
+      g.add(ear);
+      box(g, 0.18, 1.5, 0.18, w1, sx * 0.75, 1.9, 0.1);
+    }
+    return g;
+  },
+
+  // Black metal-mesh media console with a wood top.
+  console(f) {
+    const g = new THREE.Group();
+    box(g, f.w, f.h - 0.12, f.d, '#151515', 0, 0, 0, { metalness: 0.4, roughness: 0.6 });
+    box(g, f.w + 0.05, 0.12, f.d + 0.05, '#6b3f22', 0, f.h - 0.12, 0);
+    for (let i = 0; i < 3; i++) box(g, f.w / 3 - 0.2, f.h - 0.5, 0.02, '#2a2a2a', -f.w / 3 + (f.w / 3) * i, 0.3, f.d / 2 + 0.01);
+    box(g, 1.0, 0.2, 0.3, '#888', 0.4, f.h, 0); // conference camera
+    return g;
+  },
+
+  // White studio monitor on a black stand.
+  speaker() {
+    const g = new THREE.Group();
+    box(g, 0.9, 0.08, 0.9, '#111');
+    box(g, 0.2, 2.4, 0.2, '#111', 0, 0.08, 0);
+    box(g, 0.8, 1.2, 0.9, '#f2f0ea', 0, 2.48, 0);
+    const cone = new THREE.Mesh(new THREE.CircleGeometry(0.28, 20), mat('#1a1a1a'));
+    cone.position.set(0, 2.9, 0.46);
+    g.add(cone);
+    return g;
+  },
+
+  // Guitar amp stack with a red electric guitar leaning on it.
+  amp() {
+    const g = new THREE.Group();
+    box(g, 2.0, 1.6, 1.0, '#2a2622');
+    box(g, 2.0, 0.9, 0.9, '#3a3530', 0, 1.6, 0);
+    box(g, 1.8, 0.15, 0.02, '#c9c9c9', 0, 2.25, 0.46);
+    const body = box(g, 0.9, 1.2, 0.15, '#b3241c', -0.6, 0.1, 0.7);
+    body.rotation.x = -0.15;
+    const neck = box(g, 0.12, 1.6, 0.06, '#d9b072', -0.6, 1.25, 0.6);
+    neck.rotation.x = -0.15;
+    return g;
+  },
+
+  popcorn() {
+    const g = new THREE.Group();
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.08, 2.4, 0.08, '#d22', sx * 0.6, 0, sz * 0.45);
+    box(g, 1.4, 0.1, 1.1, '#c11', 0, 2.4, 0);
+    box(g, 1.4, 1.5, 1.1, '#e8e0c8', 0, 2.5, 0, { transparent: true, opacity: 0.5 });
+    box(g, 1.5, 0.3, 1.2, '#c11', 0, 4.0, 0);
+    return g;
+  },
+
+  minifridge() {
+    const g = new THREE.Group();
+    box(g, 1.6, 2.7, 1.6, '#9ea3a8', 0, 0, 0, { metalness: 0.6, roughness: 0.3 });
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.2), mat('#1f3a44', { emissive: '#28505c', emissiveIntensity: 0.5 }));
+    glass.position.set(0, 1.4, 0.81);
+    g.add(glass);
+    return g;
+  },
+
+  // Board-and-batten wainscoting on the lower wall (small offices).
+  wainscot(f) {
+    const g = new THREE.Group();
+    const h = f.h || 3.1;
+    box(g, f.w, h, 0.06, f.c);
+    box(g, f.w, 0.12, 0.12, f.c, 0, h - 0.06, 0.03);
+    const n = Math.max(1, Math.round(f.w / 2));
+    for (let i = 0; i <= n; i++) box(g, 0.14, h - 0.1, 0.1, f.c, -f.w / 2 + 0.07 + ((f.w - 0.14) / n) * i, 0, 0.04);
+    box(g, f.w, 0.3, 0.1, f.c, 0, 0, 0.04);
+    return g;
+  },
+
+  nightstand(f) {
+    const g = new THREE.Group();
+    box(g, f.w, f.h - 0.3, f.d, '#b8823f', 0, 0.3, 0);
+    box(g, f.w - 0.2, (f.h - 0.4) * 0.45, 0.03, '#d9c08e', 0, 0.45, f.d / 2 + 0.01); // rattan front
+    box(g, f.w - 0.2, 0.05, 0.03, '#7a5326', 0, f.h * 0.62, f.d / 2 + 0.02);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.1, 0.3, 0.1, '#6b4520', sx * (f.w / 2 - 0.12), 0, sz * (f.d / 2 - 0.12));
+    return g;
+  },
+
+  desklamp() {
+    const g = new THREE.Group();
+    cyl(g, 0.22, 0.25, 0.05, '#111', 0, 0, 0, 16);
+    cyl(g, 0.03, 0.03, 0.9, '#111', 0, 0.05, 0, 6);
+    sphere(g, 0.16, '#cfcfcf', 0.05, 1.0, 0, 1, 0.8, 1);
+    return g;
+  },
+
+  // Black surfboard leaning against the wall.
+  surfboard(f) {
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat('#1b1b1d', { roughness: 0.5 }));
+    board.scale.set(f.w / 2, f.h / 2, 0.12);
+    board.position.set(0, f.h / 2, 0);
+    board.rotation.x = -0.12;
+    g.add(board);
+    return g;
+  },
+
+  // Surfboard-shaped black coffee table with a wood edge.
+  ovaltable(f) {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 48), mat('#151517', { roughness: 0.6 }));
+    top.scale.set(f.w / 2, 1, f.d / 2);
+    top.position.y = f.h - 0.05;
+    g.add(top);
+    const edge = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.06, 48), mat('#a0683a'));
+    edge.scale.set(f.w / 2 + 0.02, 1, f.d / 2 + 0.02);
+    edge.position.y = f.h - 0.13;
+    g.add(edge);
+    for (const sx of [-1, 1]) box(g, 0.12, f.h - 0.16, f.d * 0.5, '#111', sx * f.w * 0.28, 0, 0);
+    return g;
+  },
+
+  // Wooden director's chair with "PRODUCER / JILL WYMAN" on the back.
+  directorchair() {
+    const g = new THREE.Group();
+    const wood = '#6b4423';
+    for (const sx of [-1, 1]) {
+      const a = box(g, 0.08, 2.4, 0.08, wood, sx * 0.75, 0, 0);
+      a.rotation.x = 0.35;
+      const b = box(g, 0.08, 2.4, 0.08, wood, sx * 0.75, 0, 0);
+      b.rotation.x = -0.35;
+      box(g, 0.08, 1.6, 0.08, wood, sx * 0.75, 2.0, -0.55);
+    }
+    box(g, 1.5, 0.05, 1.2, '#151515', 0, 1.8, 0);
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    const x = c.getContext('2d');
+    x.fillStyle = '#121212';
+    x.fillRect(0, 0, 256, 96);
+    x.fillStyle = '#f2f2f2';
+    x.textAlign = 'center';
+    x.font = 'bold 26px Georgia, serif';
+    x.fillText('PRODUCER', 128, 40);
+    x.font = 'bold 30px Georgia, serif';
+    x.fillText('JILL WYMAN', 128, 76);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.6, 0.04), new THREE.MeshStandardMaterial({ map: t }));
+    back.position.set(0, 3.2, -0.55);
+    g.add(back);
+    return g;
+  },
+
+  succulent() {
+    const g = new THREE.Group();
+    cyl(g, 0.28, 0.22, 0.3, '#e9e5dc', 0, 0, 0, 14);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.4, 5), mat('#6f9a6a'));
+      leaf.position.set(Math.cos(a) * 0.08, 0.45, Math.sin(a) * 0.08);
+      leaf.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      g.add(leaf);
+    }
+    return g;
+  },
+
+  // White glass globe pendant (meeting room).
+  globe(f) {
+    const g = new THREE.Group();
+    cyl(g, 0.02, 0.02, 15 - f.y, '#111', 0, 0.55, 0, 4);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#111'));
+    top.position.y = 0.02;
+    g.add(top);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 14), mat('#fff8ea', { emissive: '#fff1d0', emissiveIntensity: 1.4 })));
+    return g;
+  },
+
+  // Ceiling fan with three wood blades.
+  fan() {
+    const g = new THREE.Group();
+    cyl(g, 0.04, 0.04, 15 - 11.8, '#111', 0, 0.3, 0, 6);
+    cyl(g, 0.35, 0.3, 0.35, '#111', 0, 0, 0, 16);
+    for (let i = 0; i < 3; i++) {
+      const blade = box(g, 2.3, 0.04, 0.42, '#8a4a28', 0, 0.1, 0);
+      blade.geometry.translate(1.35, 0, 0);
+      blade.position.set(0, 0.12, 0);
+      blade.rotation.y = (i / 3) * Math.PI * 2 + 0.4;
+    }
+    return g;
+  },
+
   bin() {
     const g = new THREE.Group();
     cyl(g, 0.55, 0.45, 1.3, '#9a9a9a', 0, 0, 0, 16, { wireframe: false, metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0.85 });
@@ -382,7 +616,7 @@ export function buildPlanter(p) {
   };
   if (kind === 'bonsai') {
     cyl(g, 0.55, 0.45, 0.3, '#5a5a58', 0, 0, 0, 16);
-    soil(0.5, 0.29);
+    soil(0.5, 0.33);
     cyl(g, 0.06, 0.12, 0.6, '#5a3a22', 0, 0.3, 0, 6);
     sphere(g, 0.55, '#2f6b2a', 0.1, 1.05, 0, 1.2, 0.6, 1);
     sphere(g, 0.35, '#3a7a30', -0.3, 0.85, 0.1, 1.1, 0.6, 1);
@@ -394,7 +628,7 @@ export function buildPlanter(p) {
       cyl(g, 0.04, 0.04, 1.6, c, Math.sin(a) * 0.6, 0, Math.cos(a) * 0.6, 6);
     }
     cyl(g, 0.6, 0.45, 0.8, '#b0603a', 0, 1.68, 0, 16);
-    soil(0.55, 2.46);
+    soil(0.55, 2.51);
     cyl(g, 0.16, 0.18, 2.6, '#4f7a3a', 0, 2.46, 0, 10);
     cyl(g, 0.12, 0.14, 1.4, '#557f3d', 0.3, 3.0, 0.05, 10);
     cyl(g, 0.12, 0.14, 1.0, '#557f3d', -0.28, 3.2, -0.05, 10);
@@ -403,7 +637,7 @@ export function buildPlanter(p) {
     const potH = kind === 'fiddle' ? 1.6 : 1.3;
     const potC = kind === 'cactus' ? '#b0603a' : kind === 'spiky' ? '#2d2d2d' : '#d8cbb7';
     cyl(g, potR, potR * 0.78, potH, potC, 0, 0, 0, 18);
-    soil(potR * 0.92, potH - 0.05);
+    soil(potR * 0.92, potH + 0.03); // just above the pot's top so it's visible
     const top = potH;
     if (kind === 'cactus') {
       cyl(g, 0.22, 0.25, 3.6, '#4f7a3a', 0, top, 0, 10);
@@ -466,6 +700,18 @@ export function footprint(f) {
       return [f.r * 2, f.r * 2];
     case 'lamp':
       return [1.0, 1.0];
+    case 'directorchair':
+      return [1.7, 1.5];
+    case 'monkey':
+      return [2.0, 1.7];
+    case 'speaker':
+      return [0.9, 0.9];
+    case 'amp':
+      return [2.0, 1.2];
+    case 'popcorn':
+      return [1.4, 1.1];
+    case 'minifridge':
+      return [1.6, 1.6];
     case 'bin':
       return [1.1, 1.1];
     case 'fridge':
@@ -478,7 +724,7 @@ export function footprint(f) {
 
 // Things that never block the player: hanging lights, items sitting on
 // desks, and anything mounted above head-clearance-of-a-shin.
-const NO_COLLIDE = new Set(['pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab']);
+const NO_COLLIDE = new Set(['wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
 export function collides(f) {
   return !NO_COLLIDE.has(f.t) && !(f.y > 0.5);
 }

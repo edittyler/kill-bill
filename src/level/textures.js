@@ -58,6 +58,192 @@ function woodPlanks(base, seed) {
   return finish(c, true);
 }
 
+// Vertical wood boards with dark grooves, for the logo wall. Drawn for one
+// 5.8 x 12 ft wall face: 8 boards across, grain running up the boards.
+function woodPanel() {
+  const [c, g] = canvas(512, 1024);
+  const r = rng(21);
+  const boards = 8;
+  const bw = 512 / boards;
+  for (let b = 0; b < boards; b++) {
+    const x = b * bw;
+    g.fillStyle = shade('#a8683a', 0.88 + r() * 0.22);
+    g.fillRect(x, 0, bw, 1024);
+    for (let k = 0; k < 14; k++) {
+      const gx = x + 4 + r() * (bw - 8);
+      g.strokeStyle = `rgba(70,35,12,${0.08 + r() * 0.12})`;
+      g.lineWidth = 1 + r() * 2;
+      g.beginPath();
+      g.moveTo(gx, 0);
+      for (let y = 0; y <= 1024; y += 64) g.lineTo(gx + Math.sin(y * 0.01 + k) * 3 * r(), y);
+      g.stroke();
+    }
+    // Groove between boards, with a little highlight on the edge.
+    g.fillStyle = 'rgba(30,14,4,0.85)';
+    g.fillRect(x, 0, 3, 1024);
+    g.fillStyle = 'rgba(255,220,170,0.18)';
+    g.fillRect(x + 3, 0, 2, 1024);
+  }
+  return finish(c);
+}
+
+// Shaggy off-white rug from the meeting room photos.
+function shag() {
+  const [c, g] = canvas(512, 512);
+  const r = rng(33);
+  g.fillStyle = '#cfc3b0';
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 26000; i++) {
+    const v = 150 + r() * 105;
+    g.strokeStyle = `rgba(${v},${v - 10},${v - 25},0.55)`;
+    g.lineWidth = 1 + r() * 2;
+    const x = r() * 512;
+    const y = r() * 512;
+    const a = r() * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7);
+    g.stroke();
+  }
+  return finish(c);
+}
+
+// Stand-ins for the small-office art (painted from the photos).
+function poster(draw, w = 256, h = 336) {
+  const [c, g] = canvas(w, h);
+  draw(g, w, h);
+  return finish(c);
+}
+function newport() {
+  return poster((g, w, h) => {
+    g.fillStyle = '#f3ecd9'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1f6f8b'; g.fillRect(16, 16, w - 32, h - 32);
+    g.fillStyle = '#e9c46a'; g.fillRect(16, h * 0.55, w - 32, h * 0.2);
+    g.fillStyle = '#d9472b'; g.beginPath(); g.ellipse(w / 2, h * 0.5, 40, 70, -0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c98a2e'; g.beginPath(); g.ellipse(w / 2 - 10, h * 0.42, 34, 22, -0.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f2e6c4'; g.font = 'bold 30px system-ui'; g.textAlign = 'center';
+    g.fillText('NEWPORT FOLK', w / 2, h - 46);
+  });
+}
+function whiteboard() {
+  return poster((g, w, h) => {
+    g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#2a5bd7'; g.lineWidth = 3;
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(20, 30 + i * 34); g.lineTo(60 + ((i * 53) % 150), 30 + i * 34); g.stroke(); }
+    g.strokeStyle = '#d33'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(40, 230 + i * 26); g.lineTo(200, 230 + i * 26); g.stroke(); }
+  }, 256, 186);
+}
+function bluePhoto(seed) {
+  return poster((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#5f7f86'); gr.addColorStop(1, '#0f1d24');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e8ecea'; g.beginPath(); g.arc(w * 0.55, h * 0.35, seed ? 14 : 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#26363c'; g.beginPath(); g.ellipse(w * 0.55, h * 0.6, w * 0.25, h * 0.08, 0, 0, Math.PI * 2); g.fill();
+  }, seed ? 400 : 220, 250);
+}
+function diamond() {
+  const [c, g] = canvas(512, 512);
+  g.fillStyle = '#1d1d22'; g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = 'rgba(220,220,225,0.55)'; g.lineWidth = 3;
+  for (let i = -512; i < 1024; i += 48) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 512, 512); g.stroke();
+    g.beginPath(); g.moveTo(i, 512); g.lineTo(i + 512, 0); g.stroke();
+  }
+  return finish(c);
+}
+
+// ---- West-wing stand-in art (painted after the office photos) ----
+function abstractPaint(seed, palette, w = 384, h = 384, dark = false) {
+  return poster((g) => {
+    const r = rng(seed);
+    g.fillStyle = dark ? '#1b1a1f' : '#f1ece2';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {
+      g.fillStyle = palette[Math.floor(r() * palette.length)];
+      g.globalAlpha = 0.75;
+      g.beginPath();
+      const x = r() * w, y = r() * h;
+      g.ellipse(x, y, 20 + r() * 70, 12 + r() * 50, r() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = '#141414';
+    g.lineWidth = 5;
+    for (let i = 0; i < 9; i++) {
+      g.beginPath();
+      g.moveTo(r() * w, r() * h);
+      for (let k = 0; k < 4; k++) g.quadraticCurveTo(r() * w, r() * h, r() * w, r() * h);
+      g.stroke();
+    }
+  }, w, h);
+}
+function filmPoster(title, sub, bg, fg, w = 256, h = 364) {
+  return poster((g) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, bg[0]);
+    gr.addColorStop(1, bg[1]);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.12)';
+    g.beginPath();
+    g.ellipse(w * 0.45, h * 0.55, w * 0.22, h * 0.3, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = fg;
+    g.textAlign = 'center';
+    const lines = title.split('\n');
+    g.font = 'bold 34px system-ui, sans-serif';
+    lines.forEach((l, i) => g.fillText(l, w / 2, 60 + i * 38));
+    g.font = '13px system-ui, sans-serif';
+    g.fillText(sub, w / 2, h - 24);
+  }, w, h);
+}
+function desert() {
+  return poster((g, w, h) => {
+    g.fillStyle = '#9ec3cf'; g.fillRect(0, 0, w, h * 0.3);
+    g.fillStyle = '#7a5a9a'; g.fillRect(0, h * 0.28, w, h * 0.06);
+    g.fillStyle = '#d9612e'; g.fillRect(0, h * 0.34, w, h);
+    g.fillStyle = '#4f8a4a';
+    for (const x of [0.25, 0.32, 0.62]) { g.fillRect(w * x, h * 0.25, 12, h * 0.45); g.fillRect(w * x - 14, h * 0.4, 14, 8); g.fillRect(w * x - 14, h * 0.3, 6, 18); }
+    g.fillStyle = '#3e6fa8'; g.beginPath(); g.ellipse(w * 0.45, h * 0.78, 34, 20, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#3c8f8a'; g.beginPath(); g.ellipse(w * 0.85, h * 0.6, 30, 48, 0, 0, Math.PI * 2); g.fill();
+  }, 512, 208);
+}
+function electWomen() {
+  return poster((g, w, h) => {
+    g.fillStyle = '#f2e27a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d6332b'; g.textAlign = 'center';
+    g.font = 'bold 40px Georgia, serif'; g.fillText('ELECT', w / 2, 80);
+    g.font = 'italic 24px Georgia, serif'; g.fillText('more', w / 2, 116);
+    g.font = 'bold 40px Georgia, serif'; g.fillText('WOMEN', w / 2, 168);
+  }, 180, 250);
+}
+function moose() {
+  const [c, g] = canvas(256, 330);
+  g.fillStyle = '#4a2c18';
+  g.beginPath(); g.moveTo(80, 170); g.lineTo(176, 170); g.lineTo(150, 320); g.lineTo(106, 320); g.closePath(); g.fill(); // plaque
+  g.fillStyle = '#6b4226';
+  g.beginPath(); g.ellipse(128, 200, 40, 80, 0, 0, Math.PI * 2); g.fill(); // neck/head
+  g.beginPath(); g.ellipse(150, 140, 34, 24, 0.3, 0, Math.PI * 2); g.fill(); // snout
+  g.strokeStyle = '#5a3620'; g.lineWidth = 10; g.lineCap = 'round';
+  for (const sx of [-1, 1]) {
+    g.beginPath(); g.moveTo(128 + sx * 20, 120); g.lineTo(128 + sx * 80, 30); g.stroke();
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(128 + sx * (35 + k * 12), 95 - k * 18); g.lineTo(128 + sx * (60 + k * 18), 80 - k * 20); g.stroke(); }
+  }
+  g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(112, 128, 7, 0, 7); g.arc(140, 124, 7, 0, 7); g.fill();
+  return finish(c);
+}
+function gong() {
+  return poster((g, w, h) => {
+    g.fillStyle = '#2a2622'; g.fillRect(0, 0, w, h);
+    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, '#d9b45a'); gr.addColorStop(0.7, '#c49a45'); gr.addColorStop(0.72, '#3a332b'); gr.addColorStop(1, '#2a2622');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(w / 2, h / 2, 18, 0, 7); g.fill();
+    g.font = 'italic bold 30px Georgia, serif'; g.textAlign = 'center'; g.fillText('Zildjian', w / 2, h * 0.38);
+  }, 256, 256);
+}
+
 function concrete() {
   const [c, g] = canvas(512, 512);
   const r = rng(7);
@@ -204,17 +390,31 @@ export function signTexture(text, bg = '#b3261e', fg = '#ffffff') {
   return finish(c);
 }
 
-const IMAGE_DECOR = ['lincoln', 'vagrants', 'collage', 'tv-edit'];
+// Decor images: [name, file]. The two PNGs have transparent backgrounds.
+const IMAGE_DECOR = [
+  ['lincoln', 'lincoln.jpg'],
+  ['collage', 'collage.jpg'],
+  ['tv-edit', 'tv-edit.jpg'],
+  ['vagrants-logo', 'vagrants-logo.png'],
+  ['films-hit-different', 'films-hit-different.png'],
+  // Meeting room art, straightened from the office photos.
+  ...['goat', 'publics', 'smallbw', 'whitemtn', 'madeback', 'cat', 'goldframe', 'plaque1', 'plaque2', 'woman', 'face', 'tvleft', 'tvright'].map((n) => [`m-${n}`, `meeting/${n}.jpg`]),
+  ['m-figure1', 'meeting/figure1.png'],
+  // West wing and small-office art, straightened from the office photos.
+  ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong'].map((n) => [n, `west/${n}.jpg`]),
+  ['moose', 'west/moose.png'],
+  ['m-figure2', 'meeting/figure2.png'],
+];
 
 export async function loadTextures() {
   const loader = new THREE.TextureLoader();
   const base = import.meta.env.BASE_URL;
   const images = await Promise.all(
     IMAGE_DECOR.map(
-      (name) =>
+      ([name, file]) =>
         new Promise((resolve) => {
           loader.load(
-            `${base}textures/${name}.jpg`,
+            `${base}textures/${file}`,
             (t) => {
               t.colorSpace = THREE.SRGBColorSpace;
               t.anisotropy = 8;
@@ -227,7 +427,9 @@ export async function loadTextures() {
     ),
   );
 
-  const tex = Object.fromEntries(images);
+  // Photo textures win over the drawn stand-ins; stand-ins cover any photo that fails to load.
+  const photos = Object.fromEntries(images.filter(([, t]) => t));
+  const tex = {};
   Object.assign(tex, {
     wood: woodPlanks('#c99d6e', 3),
     woodLight: woodPlanks('#cdbfae', 5),
@@ -236,6 +438,28 @@ export async function loadTextures() {
     zebra: zebra(),
     geo: geo(),
     stripe: stripe(),
+    woodPanel: woodPanel(),
+    shag: shag(),
+    acoustic: poster((g, w, h) => { g.fillStyle = '#e9e6df'; g.fillRect(0, 0, w, h); }, 64, 96),
+    diamond: diamond(),
+    newport: newport(),
+    whiteboard: whiteboard(),
+    bluephoto1: bluePhoto(0),
+    bluephoto2: bluePhoto(1),
+    'paint-diptych': abstractPaint(41, ['#3a4fc4', '#8b6fd1', '#e8c33a', '#2c2c7a', '#f2f2f2'], 640, 368),
+    'paint-clown': abstractPaint(42, ['#f2d23a', '#e5413b', '#7fd1c1', '#f29fb0', '#1a1a1a']),
+    'paint-dark': abstractPaint(43, ['#e5413b', '#f2d23a', '#7fd1c1', '#f2f2f2'], 300, 400, true),
+    'paint-scribble': abstractPaint(44, ['#cfcfcf', '#9a9a9a', '#f2d23a'], 280, 360),
+    'palm-print': abstractPaint(45, ['#f29fb0', '#f28a3a', '#2c5a3a', '#f2e6d0'], 220, 300),
+    'poster-attention': filmPoster('YOUR\nATTENTION\nPLEASE', 'RECLAIMING HUMANITY IN THE DIGITAL AGE', ['#3c6d6a', '#0f2a2e'], '#f2efe6'),
+    'poster-normal': filmPoster('BEYOND\nNORMAL', 'MADE BACK EAST', ['#5a5a5a', '#111111'], '#f2f2f2'),
+    'poster-caretaker': filmPoster('THE\nCARETAKER', 'MadeBackEast', ['#2a3570', '#1a2048'], '#e8ecf4'),
+    'poster-english': filmPoster('it was\nenglish', 'A FILM BY BRIAN PETCHERS', ['#2d4a5a', '#0f1a22'], '#f2f2f2'),
+    'poster-honeydew': filmPoster('HONEYDEW', 'YOU MUST BE STARVING', ['#2a2e3a', '#0c0e14'], '#e8e4da'),
+    'paint-desert': desert(),
+    'elect-women': electWomen(),
+    moose: moose(),
+    gong: gong(),
     tv: blankTv(),
     art1: art(1, false),
     art2: art(2, true),
@@ -243,5 +467,6 @@ export async function loadTextures() {
     art4: art(4, true),
     art5: art(5, false),
   });
+  Object.assign(tex, photos);
   return tex;
 }

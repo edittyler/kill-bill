@@ -61,7 +61,7 @@ export class Clues {
     const az = planter.route[0].z - planter.z;
     const base = Math.atan2(az, ax);
     const onDesk = planter.y > 0.5;
-    const floorY = onDesk ? planter.y + 0.01 : 0.015;
+    const floorY = onDesk ? planter.y + 0.02 : 0.065;
     const n = 10 + Math.floor(this.rng() * 6);
     for (let i = 0; i < n; i++) {
       const a = base + (this.rng() - 0.5) * 2.2;
@@ -75,7 +75,7 @@ export class Clues {
     for (let i = 0; i < 4; i++) {
       const c = new THREE.Mesh(new THREE.SphereGeometry(0.05 + this.rng() * 0.04, 6, 4), mat);
       const a = base + (this.rng() - 0.5) * 1.2;
-      c.position.set(planter.x + Math.cos(a) * 0.85, onDesk ? floorY : 0.03, planter.z + Math.sin(a) * 0.85);
+      c.position.set(planter.x + Math.cos(a) * 0.85, onDesk ? floorY : 0.07, planter.z + Math.sin(a) * 0.85);
       c.scale.y = 0.5;
       g.add(c);
     }
@@ -107,7 +107,7 @@ export class Clues {
     for (let i = 0; i < 3 + Math.floor(this.rng() * 3); i++) {
       const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.05, 3, 6), mat);
       p.rotation.set(Math.PI / 2, 0, this.rng() * 3);
-      p.position.set(x + (this.rng() - 0.5) * 0.25, 0.02, z + (this.rng() - 0.5) * 0.25);
+      p.position.set(x + (this.rng() - 0.5) * 0.25, 0.07, z + (this.rng() - 0.5) * 0.25);
       g.add(p);
     }
     return this.add('dropping', g, time, label);

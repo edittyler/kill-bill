@@ -35,7 +35,9 @@ function buildWall(w, opts = {}) {
   const frame = new THREE.Group();
   const t = w.t;
   const H = w.h;
-  const wallMat = mat(w.color || WALL_COLOR, { roughness: 0.9 });
+  const wallMat = w.tex && opts.tex?.[w.tex]
+    ? new THREE.MeshStandardMaterial({ map: opts.tex[w.tex], roughness: 0.7 })
+    : mat(w.color || WALL_COLOR, { roughness: 0.9 });
   const openings = [...(w.openings || [])].sort((p, q) => p.a - q.a);
 
   if (w.style === 'slats') {
@@ -54,10 +56,10 @@ function buildWall(w, opts = {}) {
     }
     if (cursor < len) solid.push([cursor, len]);
 
-    const ext = t / 2; // extend the outer ends so corners close
+    const ext = t / 2 - 0.03; // close corners, but stop just short of the wall we meet (avoids flicker)
     for (const [a, b] of solid) {
-      const a2 = a === 0 ? -ext : a;
-      const b2 = b === len ? len + ext : b;
+      const a2 = a === 0 && w.extStart !== false ? -ext : a;
+      const b2 = b === len && w.extEnd !== false ? len + ext : b;
       if (w.style === 'glass') buildGlass(frame, a2, b2, H, t);
       else addBox(frame, b2 - a2, H, t, wallMat, (a2 + b2) / 2, 0, 0);
     }
@@ -66,9 +68,9 @@ function buildWall(w, opts = {}) {
       const ow = o.b - o.a;
       const cx = (o.a + o.b) / 2;
       if (o.kind === 'door' || o.kind === 'closeddoor') {
-        addBox(frame, ow, H - DOOR_TOP, t, w.style === 'glass' ? mat('#151515') : wallMat, cx, DOOR_TOP, 0);
+        addBox(frame, ow, H - DOOR_TOP, t, w.style === 'glass' ? mat('#121212', { roughness: 0.5 }) : wallMat, cx, DOOR_TOP, 0);
         if (o.kind === 'closeddoor') {
-          const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.label === 'EXIT' ? '#2a2a2a' : '#8a5a36'), cx, 0, 0);
+          const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.label === 'EXIT' ? '#ecebe6' : '#8a5a36'), cx, 0, 0);
           door.userData.door = true;
           // Handles on both faces.
           for (const s of [-1, 1]) addBox(frame, 0.1, 0.1, 0.25, mat('#c9c9c9', { metalness: 0.8, roughness: 0.3 }), cx + ow * 0.35, 3.3, s * (t * 0.3 + 0.1));
@@ -76,7 +78,7 @@ function buildWall(w, opts = {}) {
             const signMat = new THREE.MeshBasicMaterial({ map: signTexture(o.label, o.label === 'EXIT' ? '#b3261e' : '#2f3b45') });
             for (const s of [-1, 1]) {
               const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), signMat);
-              sign.position.set(cx, DOOR_TOP + 0.6, s * (t / 2 + 0.02));
+              sign.position.set(cx, DOOR_TOP + 0.6, s * (t / 2 + 0.05));
               if (s < 0) sign.rotation.y = Math.PI;
               frame.add(sign);
             }
@@ -93,7 +95,7 @@ function buildWall(w, opts = {}) {
         );
         glass.position.set(cx, (WINDOW_SILL + WINDOW_TOP) / 2, 0);
         frame.add(glass);
-        addBox(frame, ow, 0.12, t + 0.3, mat('#f6f4ef'), cx, WINDOW_SILL - 0.12, 0);
+        addBox(frame, ow, 0.12, t + 0.3, mat('#f6f4ef'), cx, WINDOW_SILL - 0.09, 0); // sits proud of the wall top
       }
     }
   }
@@ -106,7 +108,7 @@ function buildWall(w, opts = {}) {
 // Black steel-grid glass partition (the glass office in the renders).
 function buildGlass(frame, a, b, H, t) {
   const glass = new THREE.Mesh(
-    new THREE.BoxGeometry(b - a, H, 0.06),
+    new THREE.BoxGeometry(Math.max(0.01, b - a - 0.14), H, 0.06), // ends tuck inside the end mullions
     mat('#bcd3d6', { transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }),
   );
   glass.position.set((a + b) / 2, H / 2, 0);
@@ -114,7 +116,8 @@ function buildGlass(frame, a, b, H, t) {
   frame.add(glass);
   const steel = mat('#121212', { roughness: 0.5 });
   const cols = Math.max(1, Math.round((b - a) / 2.6));
-  for (let i = 0; i <= cols; i++) addBox(frame, 0.12, H, t, steel, a + ((b - a) / cols) * i, 0, 0);
+  // End mullions sit just inside the pane so they don't share a face with the walls they meet.
+  for (let i = 0; i <= cols; i++) addBox(frame, 0.12, H, t, steel, Math.min(b - 0.07, Math.max(a + 0.07, a + ((b - a) / cols) * i)), 0, 0);
   for (const y of [0, 2.6, 5.4, 8.2, H - 0.12]) addBox(frame, b - a, 0.12, t, steel, (a + b) / 2, y, 0);
 }
 
@@ -126,7 +129,7 @@ function buildFloor(f, tex, i) {
   t.repeat.set(w / 12, d / 12);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
   m.rotation.x = -Math.PI / 2;
-  m.position.set((f.x1 + f.x2) / 2, i * 0.006, (f.z1 + f.z2) / 2);
+  m.position.set((f.x1 + f.x2) / 2, 0, (f.z1 + f.z2) / 2); // floors never overlap
   return m;
 }
 
@@ -136,7 +139,7 @@ function buildRug(r, tex) {
   const geo = r.r ? new THREE.CircleGeometry(r.r, 40) : new THREE.PlaneGeometry(r.w, r.d);
   const m = new THREE.Mesh(geo, material);
   m.rotation.x = -Math.PI / 2;
-  m.position.set(r.x, 0.03, r.z);
+  m.position.set(r.x, 0.05, r.z);
   return m;
 }
 
@@ -149,14 +152,25 @@ function buildDecor(d, tex) {
     g.add(frame);
   }
   const pic = new THREE.Mesh(
-    new THREE.PlaneGeometry(d.w, d.h),
-    new THREE.MeshStandardMaterial({ map, color: map ? '#ffffff' : '#222', roughness: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.25 }),
+    d.round ? new THREE.CircleGeometry(d.w / 2, 40) : new THREE.PlaneGeometry(d.w, d.h),
+    new THREE.MeshStandardMaterial({
+      map,
+      color: map ? '#ffffff' : '#222',
+      roughness: 0.6,
+      emissive: '#ffffff',
+      emissiveMap: map,
+      emissiveIntensity: d.cutout ? 0.1 : 0.25, // keep the logo red rich, not washed out
+      // Cutouts (logos with transparent backgrounds) read like paint on the wall.
+      ...(d.cutout ? { transparent: true, alphaTest: 0.5 } : {}),
+    }),
   );
-  pic.position.z = 0.13;
+  pic.position.z = 0.16; // clear of the frame's front face (0.12)
   g.add(pic);
   const [nx, nz] = FACE_NORMAL[d.face];
-  const off = 0.32;
-  g.position.set(d.x + nx * off, d.y, d.z + nz * off);
+  // Cutouts and plaques sit just off the wall face (walls are up to 0.6 ft thick).
+  const off = d.cutout || d.round ? 0.16 : 0.32;
+  const out = off + (d.proud || 0);
+  g.position.set(d.x + nx * out, d.base ? d.y + d.h / 2 : d.y, d.z + nz * out);
   g.rotation.y = FACE_ROT[d.face];
   return g;
 }
@@ -252,30 +266,33 @@ export function buildLevel(data, tex, opts = {}) {
   const staticRoot = new THREE.Group();
   const ceilingRoot = new THREE.Group();
 
-  data.floors.forEach((f, i) => staticRoot.add(buildFloor(f, tex, i)));
-  for (const r of data.rugs) staticRoot.add(buildRug(r, tex));
-  for (const w of data.walls) staticRoot.add(buildWall(w, opts));
+  const label = (o, name) => ((o.userData.label = name), o);
+  data.floors.forEach((f, i) => staticRoot.add(label(buildFloor(f, tex, i), `floor:${f.tex}`)));
+  for (const r of data.rugs) staticRoot.add(label(buildRug(r, tex), `rug:${r.pattern}`));
+  for (const w of data.walls) staticRoot.add(label(buildWall(w, { ...opts, tex }), `wall:${w.id}`));
 
   const lights = [];
   for (const f of data.furniture) {
     const obj = place(buildFurniture(f), f.x, f.z, f.rot || 0, f.y || 0);
-    staticRoot.add(obj);
+    staticRoot.add(label(obj, f.t));
     if (f.light && (!opts.night || f.night)) lights.push([f.x, f.y - 0.6, f.z]);
   }
 
   const planters = data.planters.map((p) => {
     const obj = place(buildPlanter(p), p.x, p.z, 0, p.y || 0);
-    staticRoot.add(obj);
+    staticRoot.add(label(obj, `planter:${p.id}`));
     return { ...p, soilY: (p.y || 0) + obj.userData.soilY };
   });
 
-  for (const d of data.decor) staticRoot.add(buildDecor(d, tex));
+  for (const d of data.decor) staticRoot.add(label(buildDecor(d, tex), `decor:${d.tex}`));
 
   ceilingRoot.add(buildCeiling(data.ceiling));
   ceilingRoot.add(buildTrusses(null, data.ceiling));
 
   const level = new THREE.Group();
   level.name = 'level';
+  // Tests can ask for the unmerged scene to inspect individual surfaces.
+  if (opts.inspect) return { staticRoot, ceilingRoot };
   const merged = mergeStatic(staticRoot);
   level.add(merged);
   const ceiling = mergeStatic(ceilingRoot);

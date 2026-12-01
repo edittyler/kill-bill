@@ -41,7 +41,7 @@ const sky = night ? '#0d1424' : '#d9e4ec';
 scene.background = new THREE.Color(sky);
 scene.fog = new THREE.Fog(sky, 70, 160);
 
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 400);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 400);
 scene.add(camera);
 
 if (night) {

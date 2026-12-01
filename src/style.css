@@ -1,0 +1,91 @@
+:root {
+  --ink: #f6efe2;
+  --accent: #ff5a3c;
+  --accent-2: #ffd23f;
+  --panel: rgba(14, 12, 10, 0.82);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0c0a; color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+#menu { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px;
+  background: radial-gradient(ellipse at center, rgba(10,8,6,0.55), rgba(10,8,6,0.9)); }
+#menu.hidden { display: none; }
+.card { max-width: 520px; width: 100%; text-align: center; padding: 28px 22px; background: var(--panel);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; backdrop-filter: blur(6px); }
+.eyebrow { margin: 0; letter-spacing: 0.25em; text-transform: uppercase; font-size: 12px; opacity: 0.7; }
+h1 { margin: 6px 0 10px; font-size: clamp(56px, 14vw, 96px); line-height: 0.95; font-weight: 900; letter-spacing: -0.02em;
+  color: var(--accent); text-shadow: 4px 4px 0 #1b0f0a, 7px 7px 0 var(--accent-2); }
+.tag { margin: 0 0 20px; line-height: 1.5; opacity: 0.9; }
+button { font: inherit; font-weight: 800; font-size: 18px; padding: 14px 28px; border-radius: 999px; border: 0;
+  background: var(--accent); color: #1b0f0a; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: wait; }
+#loading { margin: 10px 0 0; font-size: 13px; opacity: 0.7; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 18px; font-size: 13px; opacity: 0.8; }
+.controls b { color: var(--accent-2); }
+.controls.mobile { display: none; }
+body.touch .controls.mobile { display: flex; }
+body.touch .controls.desktop { display: none; }
+.phase { margin: 16px 0 0; font-size: 12px; opacity: 0.55; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#room { position: absolute; top: 14px; left: 16px; padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,0.45);
+  font-weight: 700; letter-spacing: 0.04em; }
+#crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: rgba(255,255,255,0.85); box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }
+#debug { position: absolute; bottom: 12px; left: 16px; font: 12px ui-monospace, monospace; background: rgba(0,0,0,0.5);
+  padding: 4px 8px; border-radius: 6px; }
+
+#touch { position: fixed; inset: 0; touch-action: none; }
+#stick { position: absolute; width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25);
+  background: rgba(0,0,0,0.15); left: 24px; bottom: 24px; opacity: 0.5; }
+#stick.active { opacity: 1; }
+#stick-knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%;
+  background: rgba(255,255,255,0.6); }
+
+.how p { margin: 0 0 4px; font-size: 14px; line-height: 1.5; opacity: 0.9; }
+.how b { color: var(--accent-2); }
+#days { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+  background: rgba(0,0,0,0.55); font-weight: 600; white-space: nowrap; }
+#days b { color: var(--accent); font-size: 18px; }
+#clock { margin-left: 10px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+#prompt { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); max-width: min(90vw, 520px);
+  text-align: center; font-size: 14px; padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,0.5); }
+#prompt:empty, #toast:empty, #caption:empty { display: none; }
+#toast { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: min(92vw, 560px);
+  text-align: center; font-weight: 700; padding: 10px 16px; border-radius: 10px; background: rgba(20,10,6,0.8);
+  border: 1px solid rgba(255,90,60,0.5); }
+#caption { position: absolute; left: 16px; bottom: 96px; font-size: 13px; font-style: italic; padding: 4px 10px;
+  border-radius: 6px; background: rgba(0,0,0,0.45); max-width: 60vw; }
+#inventory { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px;
+  flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 32px); }
+.slot { padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,0.55); font-size: 13px; border: 1px solid transparent; white-space: nowrap; }
+.slot.active { border-color: var(--accent); background: rgba(60,20,10,0.75); }
+.slot b { color: var(--accent-2); margin-left: 4px; }
+.slot.hint { opacity: 0.75; }
+kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.15); margin-right: 4px; }
+body.touch .desktop { display: none; }
+body.touch #inventory { bottom: auto; top: 52px; transform: translateX(-50%) scale(0.9); }
+body.touch #toast { bottom: 150px; }
+body.touch #caption { bottom: auto; top: 96px; }
+
+#buttons { position: absolute; right: 12px; bottom: 16px; display: grid; grid-template-columns: repeat(2, 64px); gap: 8px; }
+#buttons button { padding: 0; height: 52px; font-size: 13px; background: rgba(0,0,0,0.5); color: var(--ink);
+  border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; }
+#buttons button.big { grid-column: span 2; height: 60px; background: var(--accent); color: #1b0f0a; font-size: 16px; }
+
+#end { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(10,6,4,0.75); }
+#end[hidden] { display: none; }
+.stats { display: flex; justify-content: center; gap: 20px; margin: 4px 0 8px; }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font-size: 26px; color: var(--accent-2); }
+.stats span { font-size: 12px; opacity: 0.7; }
+
+/* Phone layout: keep the top bar, inventory, room name and messages clear of
+   each other and of the thumb controls. */
+body.touch kbd { display: none; }
+body.touch #days { top: 10px; font-size: 14px; }
+body.touch #room { top: 150px; font-size: 13px; }
+body.touch #toast { bottom: auto; top: 190px; font-size: 14px; }
+body.touch #caption { top: 112px; }

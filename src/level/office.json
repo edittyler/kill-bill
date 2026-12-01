@@ -1,0 +1,285 @@
+{
+  "_notes": "Vagrants HQ. Units are feet. x runs west->east, z runs north->south, origin = NW corner of the west wing. Layout and furniture follow the HQ renders (03-25-23_VAGRANTS_HQ.pdf); outer dimensions follow the framing plan (230 Somerville Ave). Furniture rot: degrees; 0 = item faces south (+z), 90 = faces west, 180 = faces north, -90 = faces east.",
+  "spawn": { "x": 30, "z": 4, "yaw": 180 },
+  "ceiling": 15,
+  "floors": [
+    { "x1": 0, "z1": 0, "x2": 36.6, "z2": 35, "tex": "concrete" },
+    { "x1": 36.6, "z1": 0, "x2": 68.3, "z2": 59.5, "tex": "wood" },
+    { "x1": 0, "z1": 0, "x2": 28, "z2": 13.2, "tex": "woodLight" }
+  ],
+  "walls": [
+    { "id": "north", "x1": 0, "z1": 0, "x2": 68.3, "z2": 0, "h": 15, "t": 0.6, "openings": [
+      { "a": 4, "b": 9, "kind": "window" },
+      { "a": 15.5, "b": 19.5, "kind": "window" },
+      { "a": 22.5, "b": 26.5, "kind": "window" },
+      { "a": 27.8, "b": 30.6, "kind": "closeddoor", "label": "EXIT" },
+      { "a": 38, "b": 41.2, "kind": "window" },
+      { "a": 59, "b": 65, "kind": "window" }
+    ]},
+    { "id": "west", "x1": 0, "z1": 0, "x2": 0, "z2": 35, "h": 15, "t": 0.6, "openings": [
+      { "a": 3, "b": 10, "kind": "window" }
+    ]},
+    { "id": "south-editsuite", "x1": 0, "z1": 35, "x2": 17, "z2": 35, "h": 15, "t": 0.6, "color": "#27333a", "openings": [
+      { "a": 5.1, "b": 12.7, "kind": "window" }
+    ]},
+    { "id": "south-editbay", "x1": 17, "z1": 35, "x2": 36.6, "z2": 35, "h": 15, "t": 0.6, "openings": [
+      { "a": 5.7, "b": 13.5, "kind": "window" }
+    ]},
+    { "id": "eastwing-west", "x1": 36.6, "z1": 35, "x2": 36.6, "z2": 59.5, "h": 15, "t": 0.6, "openings": [
+      { "a": 0.8, "b": 5, "kind": "window" },
+      { "a": 14.5, "b": 22, "kind": "window" }
+    ]},
+    { "id": "south-eastwing", "x1": 36.6, "z1": 59.5, "x2": 68.3, "z2": 59.5, "h": 15, "t": 0.6, "openings": [
+      { "a": 2.9, "b": 10.3, "kind": "window" },
+      { "a": 21.6, "b": 29.2, "kind": "window" }
+    ]},
+    { "id": "east", "x1": 68.3, "z1": 0, "x2": 68.3, "z2": 59.5, "h": 15, "t": 0.6, "openings": [
+      { "a": 9, "b": 13, "kind": "window" },
+      { "a": 17, "b": 21, "kind": "window" },
+      { "a": 24.5, "b": 28.5, "kind": "window" },
+      { "a": 31, "b": 34, "kind": "closeddoor", "label": "STAIRS" }
+    ]},
+
+    { "id": "wing-divider", "x1": 36.6, "z1": 0, "x2": 36.6, "z2": 35, "h": 12, "t": 0.4, "color": "#3b4a40", "openings": [
+      { "a": 14.6, "b": 17.9, "kind": "door" }
+    ]},
+
+    { "id": "offices-south", "x1": 0, "z1": 13.2, "x2": 28, "z2": 13.2, "h": 12, "t": 0.4, "openings": [
+      { "a": 10.5, "b": 13.3, "kind": "door" },
+      { "a": 15, "b": 17.5, "kind": "door" },
+      { "a": 21.9, "b": 24.4, "kind": "door" }
+    ]},
+    { "id": "office1-2", "x1": 14.2, "z1": 0, "x2": 14.2, "z2": 13.2, "h": 12, "t": 0.4 },
+    { "id": "office2-3", "x1": 21.1, "z1": 0, "x2": 21.1, "z2": 13.2, "h": 12, "t": 0.4 },
+    { "id": "office3-east", "x1": 28, "z1": 0, "x2": 28, "z2": 13.2, "h": 12, "t": 0.4 },
+
+    { "id": "booths-front", "x1": 32, "z1": 0, "x2": 32, "z2": 14.4, "h": 9, "t": 0.4, "openings": [
+      { "a": 0.6, "b": 3.0, "kind": "closeddoor" },
+      { "a": 4.2, "b": 6.6, "kind": "closeddoor" },
+      { "a": 7.8, "b": 10.2, "kind": "closeddoor" },
+      { "a": 11.4, "b": 13.8, "kind": "closeddoor" }
+    ]},
+    { "id": "booths-end", "x1": 32, "z1": 14.4, "x2": 36.6, "z2": 14.4, "h": 9, "t": 0.4 },
+
+    { "id": "editbay-north", "x1": 23, "z1": 18.2, "x2": 36.6, "z2": 18.2, "h": 12, "t": 0.4, "openings": [
+      { "a": 1.5, "b": 5.5, "kind": "door" }
+    ]},
+    { "id": "editbay-angle", "x1": 23, "z1": 18.2, "x2": 17, "z2": 24.4, "h": 12, "t": 0.4 },
+    { "id": "editbay-west", "x1": 17, "z1": 24.4, "x2": 17, "z2": 35, "h": 12, "t": 0.4 },
+
+    { "id": "core-west", "x1": 44.2, "z1": 0, "x2": 44.2, "z2": 15, "h": 12, "t": 0.4, "color": "#f1eee8" },
+    { "id": "core-south", "x1": 44.2, "z1": 15, "x2": 50, "z2": 15, "h": 12, "t": 0.4, "color": "#111111" },
+    { "id": "core-east", "x1": 50, "z1": 0, "x2": 50, "z2": 15, "h": 12, "t": 0.4, "openings": [
+      { "a": 2.2, "b": 4.8, "kind": "closeddoor", "label": "RESTROOM" },
+      { "a": 9.6, "b": 12.2, "kind": "closeddoor", "label": "RESTROOM" }
+    ]},
+
+    { "id": "conf-west", "x1": 55.7, "z1": 0, "x2": 55.7, "z2": 15.5, "h": 12, "t": 0.4, "openings": [
+      { "a": 11.5, "b": 14.6, "kind": "door" }
+    ]},
+    { "id": "glass-west", "x1": 55.7, "z1": 15.5, "x2": 55.7, "z2": 29.5, "h": 12, "t": 0.3, "style": "glass", "openings": [
+      { "a": 5.6, "b": 8.8, "kind": "door" }
+    ]},
+    { "id": "conf-glass-divider", "x1": 55.7, "z1": 15.5, "x2": 68.3, "z2": 15.5, "h": 12, "t": 0.4 },
+    { "id": "glass-south", "x1": 55.7, "z1": 29.5, "x2": 68.3, "z2": 29.5, "h": 12, "t": 0.4 },
+
+    { "id": "lounge-slats", "x1": 57.1, "z1": 38.1, "x2": 67.6, "z2": 38.1, "h": 9, "t": 0.5, "style": "slats" },
+    { "id": "west-slats", "x1": 36.9, "z1": 41.8, "x2": 44.6, "z2": 41.8, "h": 9, "t": 0.5, "style": "slats" }
+  ],
+
+  "rugs": [
+    { "x": 7.7, "z": 6.6, "w": 6.6, "d": 9.6, "pattern": "plain", "c": "#a48f7c" },
+    { "x": 25.7, "z": 26.6, "r": 5, "pattern": "plain", "c": "#b8b0b4" },
+    { "x": 5.3, "z": 17.4, "w": 6, "d": 4.8, "pattern": "plain", "c": "#c09a8c" },
+    { "x": 5.2, "z": 30, "w": 7, "d": 10.5, "pattern": "stripe" },
+    { "x": 45.3, "z": 28.35, "w": 9, "d": 12.7, "pattern": "kilim" },
+    { "x": 39.4, "z": 6, "w": 2.2, "d": 6, "pattern": "kilim" },
+    { "x": 62.25, "z": 46.7, "w": 6.9, "d": 9.2, "pattern": "geo" },
+    { "x": 61.5, "z": 23.3, "r": 3.6, "pattern": "zebra" }
+  ],
+
+  "furniture": [
+    { "t": "credenza", "x": 2.7, "z": 6.6, "w": 12.4, "d": 4.2, "h": 2.2, "rot": -90, "c": "#b4733a" },
+    { "t": "sofa", "x": 12.5, "z": 6.6, "w": 5.6, "d": 2.7, "rot": 90, "c": "#3a3a3c" },
+    { "t": "pouf", "x": 8.4, "z": 1.6, "r": 0.9, "h": 1.4, "c": "#f07c1e" },
+    { "t": "pouf", "x": 7.8, "z": 12.0, "r": 0.9, "h": 1.4, "c": "#f07c1e" },
+    { "t": "lamp", "x": 10.4, "z": 2.3 },
+
+    { "t": "desk", "x": 17.6, "z": 1.6, "w": 4.6, "d": 2.2, "c": "#c07a3e" },
+    { "t": "imac", "x": 17.6, "z": 1.1, "y": 2.5 },
+    { "t": "chair", "x": 17.6, "z": 3.8, "rot": 180 },
+
+    { "t": "box", "x": 25.8, "z": 1.8, "w": 2.6, "d": 2.4, "h": 2.2, "c": "#b9946a" },
+    { "t": "box", "x": 25.8, "z": 1.8, "w": 2.0, "d": 1.8, "h": 1.4, "y": 2.2, "c": "#a8865e" },
+    { "t": "box", "x": 23.0, "z": 1.6, "w": 2.2, "d": 2.0, "h": 1.8, "c": "#b9946a" },
+
+    { "t": "table", "x": 5.3, "z": 17.4, "w": 5.4, "d": 3.6, "h": 2.5, "c": "#c49b8b" },
+    { "t": "armchair", "x": 3.3, "z": 15.0, "rot": 15, "c": "#e2422e" },
+    { "t": "armchair", "x": 5.6, "z": 14.9, "rot": 0, "c": "#4f8a32" },
+    { "t": "armchair", "x": 7.9, "z": 15.1, "rot": -20, "c": "#f2b43a" },
+    { "t": "armchair", "x": 5.3, "z": 20.1, "rot": 180, "c": "#f2402e" },
+    { "t": "roundtable", "x": 1.6, "z": 17.6, "r": 0.7, "h": 1.8, "c": "#f4f1ea" },
+    { "t": "roundtable", "x": 9.0, "z": 17.6, "r": 0.7, "h": 1.8, "c": "#f4f1ea" },
+
+    { "t": "table", "x": 4.9, "z": 30, "w": 3, "d": 10, "h": 2.5, "c": "#b5814e" },
+    { "t": "imac", "x": 4.9, "z": 26.8, "y": 2.5, "rot": -90 },
+    { "t": "imac", "x": 4.9, "z": 30.0, "y": 2.5, "rot": 90 },
+    { "t": "imac", "x": 4.9, "z": 33.2, "y": 2.5, "rot": -90 },
+    { "t": "chair", "x": 2.6, "z": 26.4, "rot": -90, "style": "school" },
+    { "t": "chair", "x": 2.6, "z": 29.0, "rot": -90, "style": "school" },
+    { "t": "chair", "x": 2.6, "z": 31.6, "rot": -90, "style": "school" },
+    { "t": "chair", "x": 2.6, "z": 34.0, "rot": -90, "style": "school" },
+    { "t": "chair", "x": 7.2, "z": 26.4, "rot": 90, "style": "school" },
+    { "t": "chair", "x": 7.2, "z": 29.0, "rot": 90, "style": "school" },
+    { "t": "chair", "x": 7.2, "z": 31.6, "rot": 90, "style": "school" },
+    { "t": "chair", "x": 7.2, "z": 34.0, "rot": 90, "style": "school" },
+    { "t": "box", "x": 10.15, "z": 29.4, "w": 2.6, "d": 9.6, "h": 1.4, "c": "#d8d2bf" },
+    { "t": "desk", "x": 15.2, "z": 26.9, "w": 3.6, "d": 1.8, "c": "#7a4527" },
+    { "t": "desk", "x": 15.2, "z": 32.4, "w": 3.6, "d": 1.8, "c": "#7a4527" },
+    { "t": "chair", "x": 15.4, "z": 25.2, "rot": 0 },
+    { "t": "chair", "x": 15.4, "z": 30.7, "rot": 0 },
+
+    { "t": "credenza", "x": 30.4, "z": 17.45, "w": 3.6, "d": 1.0, "h": 2.6, "c": "#7b4a2c" },
+    { "t": "cubby", "x": 19.35, "z": 20.67, "w": 7, "d": 1.2, "h": 3, "rot": -46.2 },
+
+    { "t": "sofa", "x": 33.0, "z": 22.9, "w": 7.8, "d": 2.6, "rot": 90, "c": "#7c3a1f" },
+    { "t": "sofa", "x": 23.0, "z": 33.1, "w": 8.0, "d": 2.6, "rot": 180, "c": "#7c3a1f" },
+    { "t": "desk", "x": 31.2, "z": 31.6, "w": 4.6, "d": 2.6, "rot": -20, "c": "#efd3a6" },
+    { "t": "chair", "x": 31.8, "z": 33.5, "rot": 160 },
+    { "t": "pouf", "x": 29.4, "z": 23.2, "r": 0.75, "h": 1.5, "c": "#d0a070" },
+    { "t": "pouf", "x": 24.0, "z": 30.6, "r": 0.75, "h": 1.5, "c": "#d0a070" },
+    { "t": "armchair", "x": 19.6, "z": 26.8, "rot": -90, "c": "#7c3a1f" },
+
+    { "t": "fridge", "x": 42.9, "z": 1.65, "w": 2.6, "d": 2.8, "h": 6.6, "rot": 90 },
+    { "t": "counter", "x": 42.9, "z": 5.5, "w": 5.2, "d": 2.6, "h": 3, "rot": 90, "c": "#d9d9d6" },
+    { "t": "counter", "x": 42.9, "z": 11.55, "w": 6.9, "d": 2.6, "h": 3, "rot": 90, "c": "#d79a62", "top": "#e7b07a" },
+    { "t": "box", "x": 42.7, "z": 3.9, "w": 2.0, "d": 1.6, "h": 0.12, "y": 3, "c": "#1d1d1f" },
+    { "t": "box", "x": 42.7, "z": 6.6, "w": 1.8, "d": 1.4, "h": 0.05, "y": 3, "c": "#9aa0a6" },
+    { "t": "hood", "x": 43.2, "z": 3.9, "y": 5.0 },
+    { "t": "uppercab", "x": 43.55, "z": 6.0, "w": 4.2, "d": 1.3, "h": 2.6, "y": 5.0, "rot": 90 },
+    { "t": "plank", "x": 43.45, "z": 11.55, "w": 6.9, "d": 1.5, "y": 4.6, "rot": 90 },
+    { "t": "plank", "x": 43.45, "z": 11.55, "w": 6.9, "d": 1.5, "y": 5.95, "rot": 90 },
+    { "t": "plank", "x": 43.45, "z": 11.55, "w": 6.9, "d": 1.5, "y": 7.3, "rot": 90 },
+    { "t": "stool", "x": 40.8, "z": 10.4, "h": 2.6, "c": "#d9a46c" },
+    { "t": "stool", "x": 40.8, "z": 13.0, "h": 2.6, "c": "#d9a46c" },
+
+    { "t": "table", "x": 61.85, "z": 8.25, "w": 3.1, "d": 5.7, "h": 2.5, "c": "#6e3f22" },
+    { "t": "chair", "x": 59.8, "z": 6.8, "rot": -90, "c": "#4aa3b5" },
+    { "t": "chair", "x": 59.8, "z": 9.7, "rot": -90, "c": "#4aa3b5" },
+    { "t": "chair", "x": 63.9, "z": 6.8, "rot": 90, "c": "#4aa3b5" },
+    { "t": "chair", "x": 63.9, "z": 9.7, "rot": 90, "c": "#4aa3b5" },
+    { "t": "chair", "x": 61.85, "z": 4.6, "rot": 0, "c": "#4aa3b5" },
+    { "t": "chair", "x": 61.85, "z": 11.9, "rot": 180, "c": "#4aa3b5" },
+    { "t": "bookshelf", "x": 62.4, "z": 0.9, "w": 7, "d": 1.1, "h": 6 },
+
+    { "t": "desk", "x": 65.6, "z": 21.0, "w": 5.0, "d": 2.6, "rot": 90, "c": "#efe6d6", "style": "glass" },
+    { "t": "imac", "x": 66.2, "z": 21.0, "y": 2.5, "rot": -90 },
+    { "t": "chair", "x": 63.8, "z": 21.0, "rot": -90, "c": "#efe9dd", "style": "exec" },
+    { "t": "eggchair", "x": 58.9, "z": 18.9, "rot": -40 },
+    { "t": "sofa", "x": 61.0, "z": 28.0, "w": 6.5, "d": 2.6, "rot": 180, "c": "#b5654a" },
+    { "t": "roundtable", "x": 61.5, "z": 23.3, "r": 1.1, "h": 1.5, "c": "#d9b98a" },
+    { "t": "credenza", "x": 61.0, "z": 16.3, "w": 6.0, "d": 1.3, "h": 2.2, "c": "#8a5330" },
+
+    { "t": "table", "x": 45.5, "z": 28.5, "w": 3.6, "d": 11, "h": 2.5, "c": "#e2a15a", "inlay": "#7fbf3a" },
+    { "t": "chair", "x": 42.9, "z": 24.6, "rot": -90, "style": "wishbone" },
+    { "t": "chair", "x": 42.9, "z": 27.3, "rot": -90, "style": "wishbone" },
+    { "t": "chair", "x": 42.9, "z": 30.0, "rot": -90, "style": "wishbone" },
+    { "t": "chair", "x": 42.9, "z": 32.6, "rot": -90, "style": "wishbone" },
+    { "t": "chair", "x": 48.1, "z": 24.6, "rot": 90, "style": "wishbone" },
+    { "t": "chair", "x": 48.1, "z": 27.3, "rot": 90, "style": "wishbone" },
+    { "t": "chair", "x": 48.1, "z": 30.0, "rot": 90, "style": "wishbone" },
+    { "t": "chair", "x": 48.1, "z": 32.6, "rot": 90, "style": "wishbone" },
+    { "t": "chair", "x": 45.5, "z": 22.2, "rot": 0, "style": "wishbone" },
+    { "t": "chair", "x": 45.5, "z": 34.8, "rot": 180, "style": "wishbone" },
+    { "t": "credenza", "x": 37.5, "z": 28.0, "w": 7, "d": 1.5, "h": 3, "rot": -90, "c": "#b9784a" },
+    { "t": "bottles", "x": 37.5, "z": 28.0, "y": 3, "rot": -90 },
+    { "t": "credenza", "x": 40.0, "z": 42.9, "w": 5.6, "d": 1.4, "h": 2.8, "c": "#b9784a" },
+
+    { "t": "armchair", "x": 42.2, "z": 38.0, "rot": 90, "c": "#1f4e8c", "style": "wing" },
+    { "t": "armchair", "x": 38.6, "z": 36.6, "rot": 180, "c": "#1f4e8c", "style": "wing" },
+
+    { "t": "sofa", "x": 62.05, "z": 40.7, "w": 7.3, "d": 2.8, "rot": 0, "c": "#b8bdb5" },
+    { "t": "armchair", "x": 61.85, "z": 51.6, "rot": 180, "c": "#d9d4c2" },
+    { "t": "pouf", "x": 63.4, "z": 45.4, "r": 0.85, "h": 1.5, "c": "#6d6a64", "square": true },
+    { "t": "pouf", "x": 60.4, "z": 47.4, "r": 0.85, "h": 1.5, "c": "#6d6a64", "square": true },
+    { "t": "box", "x": 57.45, "z": 41.2, "w": 1.6, "d": 1.6, "h": 1.6, "c": "#58c23c" },
+    { "t": "lamp", "x": 66.9, "z": 41.6 },
+    { "t": "credenza", "x": 66.85, "z": 46.35, "w": 6.5, "d": 1.5, "h": 1.8, "rot": 90, "c": "#e0542a", "open": true },
+    { "t": "counter", "x": 61.45, "z": 58.75, "w": 7.7, "d": 1.3, "h": 3.4, "c": "#8b5a35", "top": "#9b6a40" },
+    { "t": "stool", "x": 59.6, "z": 57.4, "h": 2.7, "c": "#222222", "style": "wire" },
+    { "t": "stool", "x": 63.4, "z": 57.4, "h": 2.7, "c": "#222222", "style": "wire" },
+
+    { "t": "desk", "x": 52.7, "z": 51.45, "w": 5, "d": 7.5, "c": "#8a4b2a" },
+    { "t": "desk", "x": 42.8, "z": 51.45, "w": 4.8, "d": 7.5, "c": "#8a4b2a" },
+    { "t": "laptop", "x": 51.6, "z": 49.4, "y": 2.5, "rot": -90 },
+    { "t": "laptop", "x": 53.8, "z": 49.6, "y": 2.5, "rot": 90 },
+    { "t": "laptop", "x": 52.9, "z": 54.3, "y": 2.5, "rot": 180 },
+    { "t": "laptop", "x": 41.7, "z": 49.4, "y": 2.5, "rot": -90 },
+    { "t": "laptop", "x": 43.9, "z": 49.6, "y": 2.5, "rot": 90 },
+    { "t": "laptop", "x": 43.0, "z": 54.3, "y": 2.5, "rot": 180 },
+    { "t": "chair", "x": 49.2, "z": 49.6, "rot": -90 },
+    { "t": "chair", "x": 56.2, "z": 49.6, "rot": 90 },
+    { "t": "chair", "x": 53.0, "z": 56.3, "rot": 180 },
+    { "t": "chair", "x": 39.4, "z": 49.6, "rot": -90 },
+    { "t": "chair", "x": 46.2, "z": 49.6, "rot": 90 },
+    { "t": "chair", "x": 43.0, "z": 56.3, "rot": 180 },
+    { "t": "bin", "x": 47.2, "z": 54.4 },
+    { "t": "bin", "x": 57.0, "z": 46.4 },
+
+    { "t": "pendant", "x": 52.7, "z": 50.0, "y": 9.5, "light": true, "night": true },
+    { "t": "pendant", "x": 42.8, "z": 52.5, "y": 9.5, "light": true },
+    { "t": "pendant", "x": 54.5, "z": 55.5, "y": 9.5 },
+    { "t": "pendant", "x": 5.0, "z": 28.0, "y": 9.5, "light": true, "night": true },
+    { "t": "linear", "x": 45.5, "z": 28.5, "y": 8.5, "w": 6, "light": true, "night": true },
+    { "t": "pendant", "x": 61.5, "z": 22.5, "y": 9.5, "light": true },
+    { "t": "pendant", "x": 25.7, "z": 26.6, "y": 9.5, "light": true },
+    { "t": "pendant", "x": 41.0, "z": 8.0, "y": 9.5, "light": true, "night": true },
+    { "t": "pendant", "x": 61.8, "z": 8.2, "y": 9.5, "light": true },
+    { "t": "pendant", "x": 7.7, "z": 6.6, "y": 9.5, "light": true },
+    { "t": "pendant", "x": 62.0, "z": 46.0, "y": 9.5, "light": true, "night": true }
+  ],
+
+  "planters": [
+    { "id": "cactus-slats", "x": 45.6, "z": 42.4, "kind": "cactus" },
+    { "id": "cactus-stand", "x": 37.6, "z": 39.8, "kind": "stand" },
+    { "id": "lounge-spiky", "x": 66.9, "z": 51.3, "kind": "spiky" },
+    { "id": "sw-corner", "x": 39.2, "z": 57.8, "kind": "leafy" },
+    { "id": "editbay-plant", "x": 35.6, "z": 28.2, "kind": "leafy" },
+    { "id": "desk-bonsai", "x": 52.7, "z": 51.6, "y": 2.5, "kind": "bonsai" },
+    { "id": "desk-pot", "x": 56.1, "z": 53.9, "kind": "leafy" },
+    { "id": "glass-office-fig", "x": 57.0, "z": 16.7, "kind": "fiddle" },
+    { "id": "editbay-cactus", "x": 23.9, "z": 16.9, "kind": "cactus" },
+    { "id": "conf-corner", "x": 56.9, "z": 1.3, "kind": "leafy" }
+  ],
+
+  "decor": [
+    { "tex": "lincoln", "x": 54.0, "z": 59.5, "y": 6.6, "w": 3.8, "h": 4.65, "face": "N", "frame": "#5a3a22" },
+    { "tex": "vagrants", "x": 47.1, "z": 15, "y": 4.3, "w": 5.8, "h": 8.3, "face": "S" },
+    { "tex": "collage", "x": 60.2, "z": 29.5, "y": 5.0, "w": 7.6, "h": 9.2, "face": "S" },
+    { "tex": "tv-edit", "x": 0, "z": 22.5, "y": 6.4, "w": 6.0, "h": 5.1, "face": "E", "frame": "#0b0b0b" },
+    { "tex": "tv", "x": 68.3, "z": 46.35, "y": 5.6, "w": 5.6, "h": 3.2, "face": "W", "frame": "#0b0b0b" },
+    { "tex": "tv", "x": 61.0, "z": 15.5, "y": 5.8, "w": 5.0, "h": 2.9, "face": "S", "frame": "#0b0b0b" },
+    { "tex": "tv", "x": 61.85, "z": 15.5, "y": 6.0, "w": 5.4, "h": 3.0, "face": "N", "frame": "#0b0b0b" },
+    { "tex": "art1", "x": 36.6, "z": 26.4, "y": 6.6, "w": 1.6, "h": 2.2, "face": "E", "frame": "#c9a46a" },
+    { "tex": "art2", "x": 36.6, "z": 28.4, "y": 7.2, "w": 1.6, "h": 2.6, "face": "E", "frame": "#111111" },
+    { "tex": "art3", "x": 36.6, "z": 30.2, "y": 6.4, "w": 1.4, "h": 1.8, "face": "E", "frame": "#c9a46a" },
+    { "tex": "art4", "x": 68.3, "z": 24.3, "y": 6.6, "w": 1.6, "h": 2.2, "face": "W", "frame": "#111111" },
+    { "tex": "art5", "x": 55.7, "z": 3.0, "y": 6.4, "w": 2.4, "h": 1.8, "face": "W", "frame": "#111111" }
+  ],
+
+  "rooms": [
+    { "name": "Office 1", "rect": [0, 0, 14.2, 13.2] },
+    { "name": "Office 2", "rect": [14.2, 0, 21.1, 13.2] },
+    { "name": "Storage Office", "rect": [21.1, 0, 28, 13.2] },
+    { "name": "Entry Hall", "rect": [28, 0, 36.6, 18.2] },
+    { "name": "Edit Bay", "poly": [[23, 18.2], [36.6, 18.2], [36.6, 35], [17, 35], [17, 24.4]] },
+    { "name": "Edit Suite", "rect": [0, 13.2, 36.6, 35] },
+    { "name": "Kitchen", "rect": [36.6, 0, 44.2, 15.5] },
+    { "name": "Back Hall", "rect": [50, 0, 55.7, 15.5] },
+    { "name": "Conference Room", "rect": [55.7, 0, 68.3, 15.5] },
+    { "name": "Glass Office", "rect": [55.7, 15.5, 68.3, 29.5] },
+    { "name": "Lounge", "rect": [55.5, 38.1, 68.3, 53] },
+    { "name": "Workstations", "rect": [36.6, 44, 68.3, 59.5] },
+    { "name": "Main Floor", "rect": [36.6, 0, 68.3, 59.5] }
+  ]
+}

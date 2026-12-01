@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Kill Bill</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="hud" hidden>
+      <div id="room"></div>
+      <div id="days"><b id="day-count">54</b> Days of Bill<span id="clock">0:00</span></div>
+      <div id="crosshair"></div>
+      <div id="prompt"></div>
+      <div id="toast"></div>
+      <div id="caption"></div>
+      <div id="inventory">
+        <div class="slot" data-slot="snap"><kbd>1</kbd> Snap trap <b id="inv-snap">4</b></div>
+        <div class="slot" data-slot="glue"><kbd>2</kbd> Glue trap <b id="inv-glue">3</b></div>
+        <div class="slot bait"><kbd>Q</kbd> Bait: <span id="inv-bait">Peanut butter</span> <b id="inv-bait-n">2</b></div>
+        <div class="slot hint desktop"><kbd>E</kbd>/click use · <kbd>F</kbd> light · <kbd>Space</kbd> stool</div>
+      </div>
+      <div id="debug" hidden></div>
+    </div>
+
+    <div id="touch" hidden>
+      <div id="stick"><div id="stick-knob"></div></div>
+      <div id="buttons">
+        <button data-act="use" class="big">Use</button>
+        <button data-act="trap">Trap</button>
+        <button data-act="bait">Bait</button>
+        <button data-act="light">Light</button>
+        <button data-act="stool">Stool</button>
+      </div>
+    </div>
+
+    <div id="end" hidden>
+      <div class="card">
+        <p class="eyebrow">After <span id="end-days">54</span> days</p>
+        <h1>GOT HIM</h1>
+        <p class="tag" id="end-line">Bill is dead. The snacks are safe.</p>
+        <div class="stats">
+          <div><b id="end-time">0:00</b><span>hunt time</span></div>
+          <div><b id="end-traps">0</b><span>traps set</span></div>
+          <div><b id="end-misses">0</b><span>near misses</span></div>
+        </div>
+        <p id="end-best" class="phase"></p>
+        <button id="again">Hunt again</button>
+      </div>
+    </div>
+
+    <div id="menu">
+      <div class="card">
+        <p class="eyebrow">Vagrants HQ presents</p>
+        <h1>KILL BILL</h1>
+        <p class="tag">He lived in our office for two years.<br />He ate our snacks. He dug up our plants.<br />Today it ends.</p>
+        <button id="start">Start the hunt</button>
+        <p id="loading">Loading the office&hellip;</p>
+        <div class="how">
+          <p>It's after hours. Follow the <b>dirt by the planters</b>, the <b>snack wrappers</b> and the <b>scratching</b>. Set traps where Bill goes. He learns from every trap that misses, so mix up your traps, bait and spots.</p>
+        </div>
+        <div class="controls desktop">
+          <span><b>WASD</b> move</span><span><b>Mouse</b> look</span><span><b>Shift</b> run (noisy)</span><span><b>1 / 2</b> trap</span><span><b>Q</b> bait</span><span><b>E / click</b> place · pick up</span><span><b>F</b> flashlight</span><span><b>Space</b> climb a stool</span><span><b>Esc</b> pause</span>
+        </div>
+        <div class="controls mobile">
+          <span><b>Left thumb</b> move</span><span><b>Right thumb</b> look</span><span><b>Buttons</b> traps, bait, light</span>
+        </div>
+        <p class="phase">Headphones help: Bill's sounds are 3D.</p>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

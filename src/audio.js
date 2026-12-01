@@ -1,0 +1,112 @@
+import * as THREE from 'three';
+
+// All of Bill's sounds are synthesised at startup (no audio files):
+// scurrying feet, digging, wrapper crinkle, squeaks and the trap snap.
+// They play as 3D positional audio, so you can track Bill by ear.
+
+function makeBuffer(ctx, seconds, fill) {
+  const rate = ctx.sampleRate;
+  const buf = ctx.createBuffer(1, Math.floor(rate * seconds), rate);
+  const d = buf.getChannelData(0);
+  fill(d, rate);
+  let peak = 0;
+  for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (peak > 0) for (let i = 0; i < d.length; i++) d[i] /= peak;
+  return buf;
+}
+
+function clicks(d, rate, perSecond, len, tone = 0, lowpass = 0) {
+  const n = Math.floor((d.length / rate) * perSecond);
+  for (let k = 0; k < n; k++) {
+    const start = Math.floor(Math.random() * (d.length - len * rate));
+    const amp = 0.4 + Math.random() * 0.6;
+    let last = 0;
+    for (let i = 0; i < len * rate; i++) {
+      const env = Math.exp((-i / (len * rate)) * 5);
+      let s = (Math.random() * 2 - 1) * env * amp;
+      if (tone) s += Math.sin((i / rate) * Math.PI * 2 * tone) * env * amp * 0.5;
+      if (lowpass) {
+        last += (s - last) * lowpass;
+        s = last;
+      }
+      d[start + i] += s;
+    }
+  }
+}
+
+export class Sfx {
+  constructor(camera) {
+    this.listener = new THREE.AudioListener();
+    camera.add(this.listener);
+    const ctx = this.listener.context;
+    this.buffers = {
+      scurry: makeBuffer(ctx, 1.2, (d, r) => clicks(d, r, 34, 0.006, 0, 0)),
+      dig: makeBuffer(ctx, 1.6, (d, r) => clicks(d, r, 14, 0.05, 0, 0.25)),
+      crinkle: makeBuffer(ctx, 1.2, (d, r) => clicks(d, r, 60, 0.004, 0, 0.9)),
+      squeak: makeBuffer(ctx, 0.35, (d, r) => {
+        for (let i = 0; i < d.length; i++) {
+          const t = i / r;
+          const f = 2600 + Math.sin(t * Math.PI / 0.35) * 1200 + Math.sin(t * 90) * 120;
+          const env = Math.sin(Math.min(1, t / 0.35) * Math.PI);
+          d[i] = Math.sin(2 * Math.PI * f * t) * env;
+        }
+      }),
+      snap: makeBuffer(ctx, 0.45, (d, r) => {
+        for (let i = 0; i < d.length; i++) {
+          const t = i / r;
+          d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 90) + Math.sin(2 * Math.PI * 110 * t) * Math.exp(-t * 14) * 0.8;
+        }
+      }),
+    };
+    this.started = false;
+  }
+
+  resume() {
+    if (this.listener.context.state !== 'running') this.listener.context.resume();
+    this.started = true;
+  }
+
+  // A looping positional source attached to an object (Bill).
+  attachLoop(obj) {
+    const a = new THREE.PositionalAudio(this.listener);
+    a.setRefDistance(3);
+    a.setRolloffFactor(1.6);
+    a.setDistanceModel('inverse');
+    a.setLoop(true);
+    obj.add(a);
+    return { audio: a, current: null };
+  }
+
+  setLoop(loop, name, volume = 1) {
+    if (!this.started) return;
+    if (loop.current !== name) {
+      if (loop.audio.isPlaying) loop.audio.stop();
+      loop.current = name;
+      if (name) {
+        loop.audio.setBuffer(this.buffers[name]);
+        loop.audio.play();
+      }
+    }
+    loop.audio.setVolume(volume);
+  }
+
+  // Fire-and-forget positional sound at a world point.
+  playAt(scene, name, x, y, z, volume = 1) {
+    if (!this.started) return;
+    const holder = new THREE.Object3D();
+    holder.position.set(x, y, z);
+    scene.add(holder);
+    const a = new THREE.PositionalAudio(this.listener);
+    a.setRefDistance(4);
+    a.setRolloffFactor(1.2);
+    a.setBuffer(this.buffers[name]);
+    a.setVolume(volume);
+    a.setPlaybackRate(0.9 + Math.random() * 0.2);
+    holder.add(a);
+    a.onEnded = () => {
+      a.isPlaying = false;
+      holder.removeFromParent();
+    };
+    a.play();
+  }
+}

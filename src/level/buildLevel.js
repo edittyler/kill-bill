@@ -1,0 +1,293 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildFurniture, buildPlanter, mat } from './furniture.js';
+import { levelColliders } from './colliders.js';
+import { signTexture } from './textures.js';
+
+const WALL_COLOR = '#ece8e1';
+const DOOR_TOP = 7.2;
+const WINDOW_SILL = 3.2;
+const WINDOW_TOP = 8.4;
+
+const FACE_ROT = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 };
+const FACE_NORMAL = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] };
+
+// Place a local-space object (front facing +z) at x,z with the level's
+// rotation convention (see office.json _notes).
+function place(obj, x, z, rotDeg = 0, y = 0) {
+  obj.position.set(x, y, z);
+  obj.rotation.y = (-rotDeg * Math.PI) / 180;
+  return obj;
+}
+
+function addBox(group, w, h, d, material, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.position.set(x, y + h / 2, z);
+  group.add(m);
+  return m;
+}
+
+// Build one wall segment: solid pieces, door gaps with headers, windows with
+// glass, closed doors with panels. Pieces are built in a local frame that runs
+// along +x from (x1,z1), then the whole frame is rotated into place.
+function buildWall(w, opts = {}) {
+  const len = Math.hypot(w.x2 - w.x1, w.z2 - w.z1);
+  const frame = new THREE.Group();
+  const t = w.t;
+  const H = w.h;
+  const wallMat = mat(w.color || WALL_COLOR, { roughness: 0.9 });
+  const openings = [...(w.openings || [])].sort((p, q) => p.a - q.a);
+
+  if (w.style === 'slats') {
+    const wood = mat('#9a5a30');
+    const n = Math.floor(len / 0.55);
+    for (let i = 0; i <= n; i++) addBox(frame, 0.22, H, t, wood, (i / n) * len, 0, 0);
+    addBox(frame, len, 0.15, t + 0.05, wood, len / 2, 0, 0);
+    addBox(frame, len, 0.15, t + 0.05, wood, len / 2, H - 0.15, 0);
+  } else {
+    // Solid ranges between openings.
+    let cursor = 0;
+    const solid = [];
+    for (const o of openings) {
+      if (o.a > cursor) solid.push([cursor, o.a]);
+      cursor = o.b;
+    }
+    if (cursor < len) solid.push([cursor, len]);
+
+    const ext = t / 2; // extend the outer ends so corners close
+    for (const [a, b] of solid) {
+      const a2 = a === 0 ? -ext : a;
+      const b2 = b === len ? len + ext : b;
+      if (w.style === 'glass') buildGlass(frame, a2, b2, H, t);
+      else addBox(frame, b2 - a2, H, t, wallMat, (a2 + b2) / 2, 0, 0);
+    }
+
+    for (const o of openings) {
+      const ow = o.b - o.a;
+      const cx = (o.a + o.b) / 2;
+      if (o.kind === 'door' || o.kind === 'closeddoor') {
+        addBox(frame, ow, H - DOOR_TOP, t, w.style === 'glass' ? mat('#151515') : wallMat, cx, DOOR_TOP, 0);
+        if (o.kind === 'closeddoor') {
+          const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.label === 'EXIT' ? '#2a2a2a' : '#8a5a36'), cx, 0, 0);
+          door.userData.door = true;
+          // Handles on both faces.
+          for (const s of [-1, 1]) addBox(frame, 0.1, 0.1, 0.25, mat('#c9c9c9', { metalness: 0.8, roughness: 0.3 }), cx + ow * 0.35, 3.3, s * (t * 0.3 + 0.1));
+          if (o.label) {
+            const signMat = new THREE.MeshBasicMaterial({ map: signTexture(o.label, o.label === 'EXIT' ? '#b3261e' : '#2f3b45') });
+            for (const s of [-1, 1]) {
+              const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), signMat);
+              sign.position.set(cx, DOOR_TOP + 0.6, s * (t / 2 + 0.02));
+              if (s < 0) sign.rotation.y = Math.PI;
+              frame.add(sign);
+            }
+          }
+        }
+      } else if (o.kind === 'window') {
+        addBox(frame, ow, WINDOW_SILL, t, wallMat, cx, 0, 0);
+        addBox(frame, ow, H - WINDOW_TOP, t, wallMat, cx, WINDOW_TOP, 0);
+        const glass = new THREE.Mesh(
+          new THREE.BoxGeometry(ow, WINDOW_TOP - WINDOW_SILL, 0.1),
+          opts.night
+            ? mat('#1c2740', { emissive: '#1b2a4a', emissiveIntensity: 0.7, roughness: 0.1 })
+            : mat('#dfeaf5', { emissive: '#cfe3f7', emissiveIntensity: 0.9, roughness: 0.1 }),
+        );
+        glass.position.set(cx, (WINDOW_SILL + WINDOW_TOP) / 2, 0);
+        frame.add(glass);
+        addBox(frame, ow, 0.12, t + 0.3, mat('#f6f4ef'), cx, WINDOW_SILL - 0.12, 0);
+      }
+    }
+  }
+
+  frame.position.set(w.x1, 0, w.z1);
+  frame.rotation.y = -Math.atan2(w.z2 - w.z1, w.x2 - w.x1);
+  return frame;
+}
+
+// Black steel-grid glass partition (the glass office in the renders).
+function buildGlass(frame, a, b, H, t) {
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(b - a, H, 0.06),
+    mat('#bcd3d6', { transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }),
+  );
+  glass.position.set((a + b) / 2, H / 2, 0);
+  glass.userData.transparent = true;
+  frame.add(glass);
+  const steel = mat('#121212', { roughness: 0.5 });
+  const cols = Math.max(1, Math.round((b - a) / 2.6));
+  for (let i = 0; i <= cols; i++) addBox(frame, 0.12, H, t, steel, a + ((b - a) / cols) * i, 0, 0);
+  for (const y of [0, 2.6, 5.4, 8.2, H - 0.12]) addBox(frame, b - a, 0.12, t, steel, (a + b) / 2, y, 0);
+}
+
+function buildFloor(f, tex, i) {
+  const w = f.x2 - f.x1;
+  const d = f.z2 - f.z1;
+  const t = tex[f.tex].clone();
+  t.needsUpdate = true;
+  t.repeat.set(w / 12, d / 12);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set((f.x1 + f.x2) / 2, i * 0.006, (f.z1 + f.z2) / 2);
+  return m;
+}
+
+function buildRug(r, tex) {
+  const map = r.pattern !== 'plain' ? tex[r.pattern] : null;
+  const material = new THREE.MeshStandardMaterial({ color: map ? '#ffffff' : r.c, map, roughness: 1 });
+  const geo = r.r ? new THREE.CircleGeometry(r.r, 40) : new THREE.PlaneGeometry(r.w, r.d);
+  const m = new THREE.Mesh(geo, material);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(r.x, 0.03, r.z);
+  return m;
+}
+
+function buildDecor(d, tex) {
+  const g = new THREE.Group();
+  const map = tex[d.tex];
+  if (d.frame) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.3, d.h + 0.3, 0.12), mat(d.frame));
+    frame.position.z = 0.06;
+    g.add(frame);
+  }
+  const pic = new THREE.Mesh(
+    new THREE.PlaneGeometry(d.w, d.h),
+    new THREE.MeshStandardMaterial({ map, color: map ? '#ffffff' : '#222', roughness: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.25 }),
+  );
+  pic.position.z = 0.13;
+  g.add(pic);
+  const [nx, nz] = FACE_NORMAL[d.face];
+  const off = 0.32;
+  g.position.set(d.x + nx * off, d.y, d.z + nz * off);
+  g.rotation.y = FACE_ROT[d.face];
+  return g;
+}
+
+// Exposed steel roof trusses, as in every render.
+function buildTrusses(bounds, ceiling) {
+  const group = new THREE.Group();
+  const steel = mat('#f1eee6', { roughness: 0.6 });
+  const bottom = ceiling - 2.6;
+  const top = ceiling - 0.4;
+  const runs = [];
+  for (let x = 4; x < 36; x += 8) runs.push([x, 0, 35]);
+  for (let x = 40; x < 68; x += 8) runs.push([x, 0, 59.5]);
+  for (const [x, z1, z2] of runs) {
+    const len = z2 - z1;
+    addBox(group, 0.18, 0.18, len, steel, x, bottom, (z1 + z2) / 2);
+    addBox(group, 0.18, 0.18, len, steel, x, top, (z1 + z2) / 2);
+    const step = 1.6;
+    for (let z = z1; z < z2 - step; z += step) {
+      const dy = top - bottom;
+      const diag = Math.hypot(step, dy);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, diag, 0.1), steel);
+      const up = Math.floor((z - z1) / step) % 2 === 0;
+      m.position.set(x, (top + bottom) / 2, z + step / 2);
+      m.rotation.x = (up ? 1 : -1) * Math.atan2(step, dy);
+      group.add(m);
+    }
+  }
+  // Purlins across the trusses.
+  for (let z = 3; z < 59.5; z += 6) {
+    const x2 = z < 35 ? 68.3 : 68.3;
+    const x1 = z < 35 ? 0 : 36.6;
+    addBox(group, x2 - x1, 0.14, 0.14, steel, (x1 + x2) / 2, top + 0.18, z);
+  }
+  return group;
+}
+
+function buildCeiling(ceiling) {
+  const g = new THREE.Group();
+  const m = mat('#f4f1ea', { side: THREE.DoubleSide, roughness: 1 });
+  for (const [x1, z1, x2, z2] of [
+    [0, 0, 36.6, 35],
+    [36.6, 0, 68.3, 59.5],
+  ]) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), m);
+    p.rotation.x = Math.PI / 2;
+    p.position.set((x1 + x2) / 2, ceiling, (z1 + z2) / 2);
+    g.add(p);
+  }
+  return g;
+}
+
+// Merge every static mesh that shares a material into one draw call.
+function mergeStatic(root) {
+  root.updateMatrixWorld(true);
+  const buckets = new Map();
+  const keep = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.keep) {
+      keep.push(o);
+      return;
+    }
+    let geo = o.geometry.clone();
+    geo.applyMatrix4(o.matrixWorld);
+    if (geo.index) geo = geo.toNonIndexed();
+    for (const name of Object.keys(geo.attributes)) {
+      if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    }
+    if (!geo.attributes.uv) {
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((geo.attributes.position.count) * 2), 2));
+    }
+    if (!buckets.has(o.material)) buckets.set(o.material, []);
+    buckets.get(o.material).push(geo);
+  });
+  const out = new THREE.Group();
+  for (const [material, geos] of buckets) {
+    const merged = mergeGeometries(geos, false);
+    const mesh = new THREE.Mesh(merged, material);
+    if (material.transparent) mesh.renderOrder = 2;
+    out.add(mesh);
+  }
+  for (const o of keep) {
+    o.removeFromParent();
+    out.add(o);
+  }
+  return out;
+}
+
+// opts.night: after-hours lighting (dark windows, fewer and dimmer lamps).
+export function buildLevel(data, tex, opts = {}) {
+  const colliders = levelColliders(data);
+  const staticRoot = new THREE.Group();
+  const ceilingRoot = new THREE.Group();
+
+  data.floors.forEach((f, i) => staticRoot.add(buildFloor(f, tex, i)));
+  for (const r of data.rugs) staticRoot.add(buildRug(r, tex));
+  for (const w of data.walls) staticRoot.add(buildWall(w, opts));
+
+  const lights = [];
+  for (const f of data.furniture) {
+    const obj = place(buildFurniture(f), f.x, f.z, f.rot || 0, f.y || 0);
+    staticRoot.add(obj);
+    if (f.light && (!opts.night || f.night)) lights.push([f.x, f.y - 0.6, f.z]);
+  }
+
+  const planters = data.planters.map((p) => {
+    const obj = place(buildPlanter(p), p.x, p.z, 0, p.y || 0);
+    staticRoot.add(obj);
+    return { ...p, soilY: (p.y || 0) + obj.userData.soilY };
+  });
+
+  for (const d of data.decor) staticRoot.add(buildDecor(d, tex));
+
+  ceilingRoot.add(buildCeiling(data.ceiling));
+  ceilingRoot.add(buildTrusses(null, data.ceiling));
+
+  const level = new THREE.Group();
+  level.name = 'level';
+  const merged = mergeStatic(staticRoot);
+  level.add(merged);
+  const ceiling = mergeStatic(ceilingRoot);
+  ceiling.name = 'ceiling';
+  level.add(ceiling);
+
+  for (const [x, y, z] of lights) {
+    const l = opts.night ? new THREE.PointLight('#ffd9a0', 18, 26, 1.5) : new THREE.PointLight('#ffe7c2', 26, 30, 1.4);
+    l.position.set(x, y, z);
+    level.add(l);
+  }
+
+  const stools = data.furniture.filter((f) => f.t === 'stool').map((f) => ({ x: f.x, z: f.z, h: f.h || 2.5 }));
+  return { group: level, ceiling, colliders, planters, stools, rooms: data.rooms, spawn: data.spawn };
+}

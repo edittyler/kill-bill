@@ -405,6 +405,9 @@ const IMAGE_DECOR = [
   ['moose', 'west/moose.png'],
   ['castle', 'west/castle.png'],
   ['surfsup', 'west/surfsup.jpg'],
+  ['ufo', 'west/ufo.jpg'],
+  ['vagrants-logo-white', 'west/vagrants-logo-white.png'],
+  ['vagrants-tv', 'west/vagrants-tv.jpg'],
   ...['cluster-left', 'cluster-mid', 'cluster-right', 'cluster-hall'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
   ['m-figure2', 'meeting/figure2.png'],
 ];
@@ -444,11 +447,19 @@ export async function loadTextures() {
     woodPanel: woodPanel(),
     shag: shag(),
     grayWall: poster((g, w, h) => { g.fillStyle = '#7f8388'; g.fillRect(0, 0, w, h); }, 32, 32),
+    // Elongated white "picket" tile, as in the kitchen photos.
     hextile: poster((g, w, h) => {
-      g.fillStyle = '#d9d6cf'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#f6f5f1';
-      for (let y = 0; y < h + 20; y += 17) for (let x = 0; x < w + 20; x += 20) { const ox = (y / 17) % 2 ? 10 : 0; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; g.lineTo(x + ox + Math.cos(a) * 9, y + Math.sin(a) * 9); } g.fill(); }
-    }, 1024, 182),
+      g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#b9b8b2'; g.lineWidth = 2;
+      const tw = 18, th = 84;
+      for (let row = -1; row < h / (th * 0.75) + 1; row++) for (let col = -1; col < w / tw + 1; col++) {
+        const x = col * tw + (row % 2 ? tw / 2 : 0), y = row * th * 0.75;
+        g.beginPath();
+        g.moveTo(x, y); g.lineTo(x + tw / 2, y + th * 0.25); g.lineTo(x + tw / 2, y + th * 0.75);
+        g.lineTo(x, y + th); g.lineTo(x - tw / 2, y + th * 0.75); g.lineTo(x - tw / 2, y + th * 0.25); g.closePath();
+        g.stroke();
+      }
+    }, 1024, 200),
     marble: poster((g, w, h) => {
       const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2fb3c4'); gr.addColorStop(0.5, '#7fd6de'); gr.addColorStop(1, '#1f8fa6');
       g.fillStyle = gr; g.fillRect(0, 0, w, h);

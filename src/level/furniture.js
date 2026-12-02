@@ -198,6 +198,16 @@ const B = {
     const g = new THREE.Group();
     const h = f.h || 2.5;
     const c = f.c || '#c89b6a';
+    if (f.style === 'step') {
+      // Wooden two-step kitchen step stool.
+      box(g, 1.4, 0.12, 1.1, c, 0, h - 0.12, 0);
+      box(g, 1.4, 0.1, 0.55, c, 0, h * 0.5, 0.45);
+      for (const sx of [-1, 1]) {
+        box(g, 0.1, h, 1.1, c, sx * 0.65, 0, 0);
+      }
+      box(g, 1.3, 0.1, 0.08, c, 0, h * 0.25, -0.5);
+      return g;
+    }
     if (f.style === 'wire') {
       box(g, 1.3, 0.08, 1.3, c, 0, h, 0);
       box(g, 1.3, 1.1, 0.08, c, 0, h, -0.6);
@@ -586,6 +596,47 @@ const B = {
     return g;
   },
 
+  // Countertop gear from the kitchen photos.
+  sink() {
+    const g = new THREE.Group();
+    box(g, 1.9, 0.06, 1.4, '#f4f4f2', 0, 0, 0, { roughness: 0.2 });
+    box(g, 1.6, 0.02, 1.1, '#d9dcde', 0, 0.06, 0, { roughness: 0.2 });
+    const arm = cyl(g, 0.05, 0.05, 1.1, '#151515', 0, 0.06, -0.7, 8, { metalness: 0.4, roughness: 0.4 });
+    arm.castShadow = false;
+    const spout = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 16, Math.PI), mat('#151515', { metalness: 0.4, roughness: 0.4 }));
+    spout.position.set(0, 1.16, -0.42);
+    spout.rotation.y = Math.PI / 2;
+    g.add(spout);
+    return g;
+  },
+  coffee() {
+    const g = new THREE.Group();
+    box(g, 0.8, 1.3, 0.9, '#1b1b1d', 0, 0, 0, { roughness: 0.4 });
+    box(g, 0.5, 0.1, 0.5, '#7a7d80', 0.05, 0.05, 0.35, { metalness: 0.7 });
+    cyl(g, 0.22, 0.25, 0.75, '#d9dcde', 1.0, 0, 0.05, 14, { metalness: 0.8, roughness: 0.25 });
+    return g;
+  },
+  sodamaker() {
+    const g = new THREE.Group();
+    box(g, 0.75, 0.05, 1.1, '#f0efeb', 0, 0, 0);
+    cyl(g, 0.24, 0.28, 1.6, '#151517', 0, 0.05, -0.15, 16, { roughness: 0.35 });
+    box(g, 0.2, 0.5, 0.25, '#151517', 0, 1.0, 0.2);
+    return g;
+  },
+  dishwasher(f) {
+    const g = new THREE.Group();
+    box(g, 2.0, 2.7, 0.06, '#a7abaf', 0, 0.15, 0, { metalness: 0.75, roughness: 0.3 });
+    box(g, 1.6, 0.07, 0.08, '#6e7276', 0, 2.55, 0.05, { metalness: 0.8 });
+    return g;
+  },
+  pantry(f) {
+    const g = new THREE.Group();
+    box(g, f.w, f.h, f.d, '#1d2228', 0, 0, 0, { roughness: 0.6 });
+    box(g, 0.04, f.h - 0.4, 0.03, '#11151a', 0, 0.2, f.d / 2 + 0.01);
+    for (const y of [3.2, 5.8]) box(g, 0.06, 0.6, 0.08, '#0b0b0b', 0.25, y, f.d / 2 + 0.05, { metalness: 0.6 });
+    return g;
+  },
+
   surfglow() {
     return new THREE.Group();
   },
@@ -838,6 +889,8 @@ export function footprint(f) {
       return [3.0, 0.6];
     case 'bicycle':
       return [4.6, 0.5];
+    case 'pantry':
+      return [f.w, f.d];
     case 'toilet':
       return [1.2, 1.6];
     case 'vanity':
@@ -866,7 +919,7 @@ export function footprint(f) {
 
 // Things that never block the player: hanging lights, items sitting on
 // desks, and anything mounted above head-clearance-of-a-shin.
-const NO_COLLIDE = new Set(['discoball', 'surfglow', 'dome', 'wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
+const NO_COLLIDE = new Set(['sink', 'coffee', 'sodamaker', 'dishwasher', 'discoball', 'surfglow', 'dome', 'wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
 export function collides(f) {
   return !NO_COLLIDE.has(f.t) && !(f.y > 0.5);
 }

@@ -3,21 +3,86 @@ import * as THREE from 'three';
 // Office snacks left on desks and counters. Bill raids them; you can grab
 // them first and use them as bait (his favourite).
 
+// Puffy chip bags, a cookie sleeve and a candy bar, each with a printed label,
+// so they read as snacks from across the room.
 const KINDS = [
-  { color: '#d8382f', band: '#f2c230', w: 0.45, h: 0.12, d: 0.6 }, // chips bag
-  { color: '#3a6fd8', band: '#e9e4d8', w: 0.5, h: 0.08, d: 0.18 }, // granola bar
-  { color: '#7a3f1f', band: '#f0d9a8', w: 0.35, h: 0.1, d: 0.35 }, // cookie pack
+  { type: 'bag', bg: '#e8332a', band: '#ffd23f', text: 'CHIPS', sub: 'NACHO' },
+  { type: 'bag', bg: '#1e6fd9', band: '#ffffff', text: 'CHIPS', sub: 'COOL RANCH' },
+  { type: 'bag', bg: '#ff8c1a', band: '#7a1d8c', text: 'CHEESE', sub: 'PUFFS' },
+  { type: 'sleeve', bg: '#3a2414', band: '#f2e6c8', text: 'COOKIES', sub: 'CHOC CHIP' },
+  { type: 'bar', bg: '#5b2a86', band: '#ffd23f', text: 'CANDY', sub: 'BAR' },
 ];
+
+function label(k) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 320;
+  const g = c.getContext('2d');
+  g.fillStyle = k.bg;
+  g.fillRect(0, 0, 256, 320);
+  g.fillStyle = k.band;
+  g.fillRect(0, 118, 256, 84);
+  g.fillStyle = k.bg;
+  g.font = 'bold 60px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(k.text, 128, 162);
+  g.fillStyle = k.band;
+  g.font = 'bold 30px system-ui, sans-serif';
+  g.fillText(k.sub, 128, 250);
+  // a few chips/crumbs drawn on the front
+  g.fillStyle = '#f0c24a';
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.moveTo(40 + i * 50, 70);
+    g.lineTo(70 + i * 50, 40);
+    g.lineTo(84 + i * 50, 86);
+    g.closePath();
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function snackMesh(i) {
   const k = KINDS[i % KINDS.length];
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(k.w, k.h, k.d), new THREE.MeshStandardMaterial({ color: k.color, roughness: 0.35, metalness: 0.2 }));
-  body.position.y = k.h / 2;
-  g.add(body);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(k.w + 0.01, k.h + 0.01, k.d * 0.3), new THREE.MeshStandardMaterial({ color: k.band, roughness: 0.4 }));
-  band.position.y = k.h / 2;
-  g.add(band);
+  const face = new THREE.MeshStandardMaterial({ map: label(k), roughness: 0.35, metalness: 0.15 });
+  const plain = new THREE.MeshStandardMaterial({ color: k.bg, roughness: 0.35, metalness: 0.2 });
+  if (k.type === 'bag') {
+    // pillow-shaped bag lying on its back, label facing up, crimped ends
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), plain);
+    body.scale.set(0.62, 0.22, 0.9);
+    body.position.y = 0.11;
+    g.add(body);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), face);
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = 0.225;
+    g.add(top);
+    for (const s of [-1, 1]) {
+      const crimp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.08), plain);
+      crimp.position.set(0, 0.06, s * 0.46);
+      g.add(crimp);
+    }
+  } else if (k.type === 'sleeve') {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.75, 16), plain);
+    body.rotation.z = Math.PI / 2;
+    body.position.y = 0.14;
+    g.add(body);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.26), face);
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = 0.285;
+    g.add(top);
+  } else {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 0.22), plain);
+    body.position.y = 0.04;
+    g.add(body);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.2), face);
+    top.rotation.x = -Math.PI / 2;
+    top.position.y = 0.082;
+    g.add(top);
+  }
   g.rotation.y = i * 1.3;
   return g;
 }

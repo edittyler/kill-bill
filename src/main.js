@@ -14,6 +14,8 @@ import { Snacks } from './game/snacks.js';
 import { Clues } from './game/clues.js';
 import { aim, aimAt, buildSurfaces } from './game/surfaces.js';
 import { Sfx } from './audio.js';
+import { buildStairwell, groundAt } from './level/stairwell.js';
+import { signTexture } from './level/textures.js';
 import { submitScore, topScores } from './leaderboard.js';
 import { SquirtGun, buildEggBox, buildSquirtGun, animateEggBox, HITS_TO_KILL } from './game/squirtgun.js';
 
@@ -71,12 +73,14 @@ flashlight.visible = night;
 const tex = await loadTextures();
 const level = buildLevel(office, tex, { night });
 scene.add(level.group);
+buildStairwell(scene, tex, level.colliders, signTexture);
 const walls = level.colliders.filter((b) => b.wall);
 const los = (ax, az, bx, bz) => lineOfSight(walls, ax, az, bx, bz);
-const grid = buildNavGrid(level.colliders, { inside: (x, z) => roomAt(level.rooms, x, z) !== null });
+const grid = buildNavGrid(level.colliders, { inside: (x, z) => { const r = roomAt(level.rooms, x, z); return r !== null && r !== 'Stairwell'; } });
 const surfaces = buildSurfaces(office, level.colliders);
 
 const player = new Player(camera, renderer.domElement, level.colliders);
+player.ground = groundAt;
 player.spawn(level.spawn.x, level.spawn.z, level.spawn.yaw);
 
 const traps = new Traps(scene);
@@ -375,10 +379,11 @@ function use() {
   const t = target;
   if (!t) return;
   if (t.kind === 'mallet') {
+    const swapped = putDown(true);
     haveMallet = true;
     hungMallet.visible = false;
     heldMallet.visible = true;
-    toast('Got the gong mallet. Go on, hit it.', 3);
+    toast(`${swapped ? 'Squirt gun back in its box. ' : ''}Got the gong mallet. Go on, hit it. (G to put it back)`, 3.5);
   } else if (t.kind === 'gong') {
     hitGong();
   } else if (t.kind === 'eggbox') {
@@ -386,11 +391,12 @@ function use() {
     eggBox.userData.opening = true;
     toast("There's a kid's squirt gun in here. The tank is full of something green…", 4);
   } else if (t.kind === 'egggun') {
+    const swapped = putDown(true);
     eggState = 'taken';
     eggGun.visible = false;
     gun.equip();
     document.body.classList.add('has-gun');
-    toast('Squirt gun loaded with liquid rat poison! Right-click or R to squirt. Three hits and Bill is done.', 6);
+    toast(`${swapped ? 'Mallet back on its hook. ' : ''}Squirt gun loaded with liquid rat poison! Right-click or R to squirt. Three hits and Bill is done. (G to put it back)`, 6);
   } else if (t.kind === 'snack') {
     snacks.remove(t.snack);
     traps.bait.snack++;
@@ -424,6 +430,28 @@ function climb() {
   if (r === 'on') toast('You climb up on the stool. You can reach the cabinet tops from here.', 3);
 }
 
+// Put whatever you're holding back where it lives: the mallet on its hook,
+// the squirt gun in its box. Returns true if something was put down.
+function putDown(quiet = false) {
+  if (haveMallet) {
+    haveMallet = false;
+    heldMallet.visible = false;
+    hungMallet.visible = true;
+    if (!quiet) toast('You hang the mallet back by the gong.', 2.5);
+    return true;
+  }
+  if (gun.held) {
+    gun.held = false;
+    gun.view.visible = false;
+    document.body.classList.remove('has-gun');
+    eggState = 'open';
+    eggGun.visible = true;
+    if (!quiet) toast('You put the squirt gun back in its box.', 2.5);
+    return true;
+  }
+  return false;
+}
+
 function squirt() {
   if (!playing || over || !gun.held) return;
   if (gun.ammo <= 0) {
@@ -437,6 +465,7 @@ function squirt() {
 function action(act) {
   if (act === 'use') use();
   else if (act === 'squirt') squirt();
+  else if (act === 'drop') putDown();
   else if (act === 'trap') traps.cycleType();
   else if (act === 'bait') traps.cycleBait();
   else if (act === 'light') toggleLight();
@@ -452,6 +481,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE') use();
   else if (e.code === 'KeyF') toggleLight();
   else if (e.code === 'KeyR') squirt();
+  else if (e.code === 'KeyG') putDown();
   else if (e.code === 'Space') {
     e.preventDefault();
     climb();
@@ -486,7 +516,7 @@ function begin() {
   reel.play().catch(() => {});
   if (!started) {
     started = true;
-    toast("It's after hours. Bill is in here somewhere. Listen, and check the planters.", 6);
+    toast("It's after hours. Head up the stairs: Bill is in there somewhere. Listen, and check the planters.", 6);
   }
 }
 
@@ -662,6 +692,7 @@ renderer.setAnimationLoop((now) => {
   gongPivot.rotation.x = gongSwing * 0.25;
   malletSwing = Math.max(0, malletSwing - dt * 4);
   heldMallet.rotation.x = 0.5 - Math.sin(malletSwing * Math.PI) * 1.2;
+  document.body.classList.toggle('has-tool', haveMallet || gun.held);
 
   // Easter egg: box flaps, poison droplets, hits on Bill
   animateEggBox(eggBox, dt);

@@ -22,6 +22,7 @@ export class Player {
     this.moving = false;
     this.running = false;
     this.frozen = false;
+    this.ground = () => 0;
 
     addEventListener('keydown', (e) => this.keys.add(e.code));
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -70,7 +71,7 @@ export class Player {
 
   spawn(x, z, yawDeg = 0) {
     this.onStool = null;
-    this.camera.position.set(x, EYE, z);
+    this.camera.position.set(x, EYE + this.ground(x, z), z);
     // Compass yaw: 0 = looking north (-z), 90 = east, 180 = south.
     this.euler.set(0, -(yawDeg * Math.PI) / 180, 0);
     this.camera.quaternion.setFromEuler(this.euler);
@@ -120,6 +121,6 @@ export class Player {
 
     const moving = Math.min(1, Math.hypot(fwd, side));
     this.bob += dt * speed * 0.9 * moving;
-    this.camera.position.set(x, EYE + Math.sin(this.bob) * 0.08 * moving, z);
+    this.camera.position.set(x, EYE + this.ground(x, z) + Math.sin(this.bob) * 0.08 * moving, z);
   }
 }

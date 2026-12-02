@@ -103,3 +103,7 @@ body.has-gun #buttons button.gun { display: block; background: #9be37a; color: #
 #lb-list li.me { color: var(--accent-2); font-weight: 700; }
 #menu-board { margin-top: 14px; }
 .muted { opacity: 0.6; list-style: none; margin-left: -28px; text-align: center; }
+
+.slot.tool, #buttons button.tool { display: none; }
+body.has-tool .slot.tool { display: block; }
+body.has-tool #buttons button.tool { display: block; }

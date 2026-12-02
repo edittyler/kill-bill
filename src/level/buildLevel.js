@@ -73,7 +73,7 @@ function buildWall(w, opts = {}) {
           const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.color || (o.label === 'EXIT' ? '#ecebe6' : '#8a5a36')), cx, 0, 0);
           if (o.glazed) {
             // Full-height glass panel (call booth doors).
-            addBox(frame, ow - 0.7, DOOR_TOP - 1.4, t * 0.72, mat('#9fb4bd', { roughness: 0.1, metalness: 0.2 }), cx, 0.8, 0);
+            addBox(frame, ow - 0.7, DOOR_TOP - 1.4, t * 0.72, mat('#cfe3ea', { roughness: 0.05, transparent: true, opacity: 0.28, depthWrite: false }), cx, 0.8, 0);
           }
           door.userData.door = true;
           // Handles on both faces.

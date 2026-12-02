@@ -492,21 +492,126 @@ const B = {
   },
 
   // Leaning walnut ladder bookshelf with books and a typewriter.
+  // Mid-century walnut leaning shelf (Studio photo): A-frame sides with a
+  // crossing brace, a drawer desk section holding an old typewriter, a shelf
+  // of books, a speaker shelf and a pale sculpture on top. Front faces +z.
   laddershelf(f) {
     const g = new THREE.Group();
-    const wood = '#6b3f22';
+    const walnut = mat('#6b4126', { roughness: 0.55 });
+    const walnutDark = mat('#4e2f1b', { roughness: 0.6 });
+    const W = f.w;
+    const H = f.h;
+    const D = f.d;
+    const up = new THREE.Vector3(0, 1, 0);
+    const rail = (x, a, b, w = 0.1) => {
+      const A = new THREE.Vector3(x, a[1], a[0]);
+      const Bv = new THREE.Vector3(x, b[1], b[0]);
+      const dir = Bv.clone().sub(A);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, dir.length(), w * 1.1), walnut);
+      m.position.copy(A).add(Bv).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(up, dir.normalize());
+      g.add(m);
+    };
+    // Front rails lean back toward the wall; the back legs stand nearly
+    // upright; a brace rises from the back leg and crosses the front rail.
+    const zFront = (y) => D / 2 - 0.05 - (y / (H + 0.15)) * (D * 0.55);
+    const zBack = -D / 2 + 0.06;
     for (const sx of [-1, 1]) {
-      const rail = box(g, 0.12, f.h, 0.12, wood, sx * (f.w / 2 - 0.06), 0, 0);
-      rail.rotation.x = 0.12;
+      const x = sx * (W / 2 - 0.05);
+      rail(x, [zFront(0), 0], [zFront(H + 0.15), H + 0.15]);
+      rail(x, [zBack, 0], [zBack + 0.05, H * 0.62]);
+      rail(x, [zBack + 0.04, H * 0.5], [zFront(H) + 0.18, H + 0.2], 0.08);
     }
-    const colors = ['#b23a2c', '#2f5d7c', '#e2b23a', '#3a7a4a', '#ece6d6', '#222', '#c46a8a'];
-    for (let i = 0; i < 4; i++) {
-      const y = 0.6 + i * 1.4;
-      const d = f.d * (1 - i * 0.18);
-      box(g, f.w - 0.2, 0.1, d, wood, 0, y, (f.d - d) / -2 + 0.1);
-      if (i === 2) for (let k = 0; k < 14; k++) box(g, 0.13, 0.85 + (k % 3) * 0.08, d * 0.7, colors[k % colors.length], -f.w / 2 + 0.25 + k * 0.15, y + 0.1, 0);
+    const shelf = (y, t = 0.07) => {
+      const front = zFront(y) + 0.04;
+      const depth = front - (zBack - 0.02);
+      box(g, W - 0.1, t, depth, walnut, 0, y, front - depth / 2);
+      return { front, depth };
+    };
+    // Bottom shelf with a few magazines lying flat.
+    const s0 = shelf(0.45);
+    for (let i = 0; i < 4; i++) box(g, 0.75, 0.04, 0.55, ['#2a2a2a', '#c9c1b0', '#3d6a7a', '#b23a2c'][i], 0.25, 0.52 + i * 0.045, s0.front - 0.45);
+    box(g, 0.18, 0.06, 0.12, '#151515', -0.6, 0.52, s0.front - 0.3);
+    // Drawer desk section.
+    const deskY = 2.05;
+    const dk = shelf(deskY, 0.08);
+    box(g, W - 0.14, 0.5, dk.depth - 0.04, walnutDark, 0, deskY - 0.5, dk.front - dk.depth / 2 - 0.02);
+    box(g, W - 0.24, 0.38, 0.04, walnut, 0, deskY - 0.45, dk.front + 0.0);
+    box(g, 0.25, 0.04, 0.05, '#2b1a10', 0, deskY - 0.27, dk.front + 0.03);
+    // Typewriter: body, keyboard rows, platen roller and paper rest.
+    const tw = new THREE.Group();
+    tw.position.set(-0.45, deskY + 0.08, dk.front - 0.5);
+    g.add(tw);
+    const black = mat('#141414', { roughness: 0.35, metalness: 0.2 });
+    const tb = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.32, 0.75), black);
+    tb.position.set(0, 0.16, -0.05);
+    tw.add(tb);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.35), black);
+    deck.position.set(0, 0.05, 0.42);
+    deck.rotation.x = 0.25;
+    tw.add(deck);
+    const keyMat = mat('#d8d2c0', { roughness: 0.5 });
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 11 - (r % 2); c++) {
+        const key = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 8), keyMat);
+        key.position.set(-0.4 + c * 0.08 + (r % 2) * 0.04, 0.12 + r * 0.03, 0.55 - r * 0.07);
+        tw.add(key);
+      }
     }
-    box(g, 0.9, 0.45, 0.7, '#1c1c1c', -0.3, 2.1, 0.05);
+    const platen = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.15, 14), black);
+    platen.rotation.z = Math.PI / 2;
+    platen.position.set(0, 0.36, -0.25);
+    tw.add(platen);
+    for (const sx of [-1, 1]) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12), mat('#2a2a2a'));
+      knob.rotation.z = Math.PI / 2;
+      knob.position.set(sx * 0.6, 0.36, -0.25);
+      tw.add(knob);
+    }
+    // Magazines and cards beside it.
+    box(g, 0.6, 0.05, 0.45, '#26262b', 0.62, deskY + 0.08, dk.front - 0.4).rotation.y = 0.12;
+    box(g, 0.45, 0.03, 0.35, '#e8e2d2', 0.6, deskY + 0.13, dk.front - 0.4).rotation.y = -0.1;
+    // Book shelf: a full row of mixed spines.
+    const bkY = 3.1;
+    const bk = shelf(bkY);
+    const spines = ['#ece6d6', '#1d1d1f', '#b23a2c', '#2f5d7c', '#e2b23a', '#3a7a4a', '#d9d4c8', '#7a2e3b', '#5fd0b8', '#e98aa8', '#f2f0ea', '#24303a'];
+    let x = -W / 2 + 0.16;
+    let n = 0;
+    while (x < W / 2 - 0.2) {
+      const bw = 0.06 + ((n * 37) % 7) / 70;
+      const bh = 0.72 + ((n * 13) % 9) / 30;
+      const book = box(g, bw, bh, 0.5 + ((n * 5) % 3) * 0.06, spines[(n * 7) % spines.length], x + bw / 2, bkY + 0.07, bk.front - 0.35);
+      if (n % 11 === 6) book.rotation.z = 0.12;
+      x += bw + 0.008;
+      n++;
+    }
+    // Speaker shelf: a black speaker and a small framed print leaning back.
+    const spY = 4.15;
+    const sp = shelf(spY);
+    const spk = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.55, 0.38, 3, 0.1), mat('#1a1a1a', { roughness: 0.6 }));
+    spk.position.set(0.62, spY + 0.35, sp.front - 0.3);
+    g.add(spk);
+    const print = box(g, 0.5, 0.62, 0.03, '#efe9dc', -0.45, spY + 0.07, sp.front - 0.45);
+    print.rotation.x = -0.15;
+    box(g, 0.38, 0.42, 0.06, '#2b2b2b', -0.55, spY + 0.07, sp.front - 0.3);
+    // Top shelf with a pale abstract sculpture.
+    const tpY = 5.25;
+    const tp = shelf(tpY);
+    const stone = mat('#d8d0bf', { roughness: 0.95 });
+    const sculpt = new THREE.Group();
+    sculpt.position.set(-0.35, tpY + 0.07, tp.front - 0.25);
+    g.add(sculpt);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.5, 8), stone);
+    stem.position.y = 0.25;
+    sculpt.add(stem);
+    for (const [px, py, rz, sc] of [[0.12, 0.55, -0.7, 1], [-0.1, 0.8, 0.6, 0.85], [0.08, 1.05, -0.4, 0.75]]) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), stone);
+      leaf.scale.set(1.1 * sc, 0.45 * sc, 0.5 * sc);
+      leaf.position.set(px, py, 0);
+      leaf.rotation.z = rz;
+      sculpt.add(leaf);
+    }
+    box(g, 0.9, 0.18, 0.03, '#efe6d8', 0.45, tpY + 0.07, tp.front - tp.depth + 0.06).rotation.x = -0.08;
     return g;
   },
 

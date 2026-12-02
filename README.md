@@ -60,3 +60,12 @@ position and Bill's state, `?day` uses daytime lighting, and
   portrait, the VAGRANTS wall, the collage wall and the edit-suite TV.
 - `scripts/check-reach.cjs` is a Playwright check that every room and planter
   can be reached on foot (run it against `npm run dev`).
+
+## Easter egg
+
+In the Storage Office (the room with three cardboard boxes, north wall next to
+the Color Suite), face the single box on the left and press **E** to open it.
+Inside is a kid's squirt gun loaded with liquid rat poison. Take it, then
+**right-click or R** (or the Squirt button on phones) to squirt. Each hit
+slows Bill down; three hits and he's dead. 40 squirts per tank.
+

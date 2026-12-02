@@ -354,6 +354,16 @@ export class RatAI {
     return false;
   }
 
+  // Hit by something (the squirt gun): bolt for cover right now.
+  scare(world) {
+    if (this.state === 'caught') return;
+    if (this.state === 'hide') this.down = this.downAfterHide();
+    else if (this.state === 'act') this.down = this.goal.downAfter;
+    else this.down = this.pos.y > 0.3 ? this.retrace() : null;
+    this.hideout = null;
+    this.flee(world);
+  }
+
   // ---- update ---------------------------------------------------------
 
   update(dt, world) {
@@ -442,7 +452,7 @@ export class RatAI {
       const dy = target.y - this.pos.y;
       const dh = Math.hypot(dx, dz);
       const climbing = Math.abs(dy) > 0.15;
-      const speed = climbing ? TUNING.climb * (fleeing ? 1.8 : 1) : fleeing ? TUNING.flee : TUNING.walk;
+      const speed = (climbing ? TUNING.climb * (fleeing ? 1.8 : 1) : fleeing ? TUNING.flee : TUNING.walk) * (this.slow ?? 1);
       const len = Math.hypot(dh, dy);
       const step = speed * budget;
       if (dh > 0.01) this.heading = Math.atan2(dz, dx);

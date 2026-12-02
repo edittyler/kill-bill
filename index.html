@@ -20,6 +20,7 @@
         <div class="slot" data-slot="snap"><kbd>1</kbd> Snap trap <b id="inv-snap">4</b></div>
         <div class="slot" data-slot="glue"><kbd>2</kbd> Glue trap <b id="inv-glue">3</b></div>
         <div class="slot bait"><kbd>Q</kbd> Bait: <span id="inv-bait">Peanut butter</span> <b id="inv-bait-n">2</b></div>
+        <div class="slot gun"><kbd>R</kbd> Squirt gun <b id="inv-gun">40</b></div>
         <div class="slot hint desktop"><kbd>E</kbd>/click use · <kbd>F</kbd> light · <kbd>Space</kbd> stool</div>
       </div>
       <div id="debug" hidden></div>
@@ -33,6 +34,7 @@
         <button data-act="bait">Bait</button>
         <button data-act="light">Light</button>
         <button data-act="stool">Stool</button>
+        <button data-act="squirt" class="gun">Squirt</button>
       </div>
     </div>
 
@@ -47,6 +49,12 @@
           <div><b id="end-misses">0</b><span>near misses</span></div>
         </div>
         <p id="end-best" class="phase"></p>
+        <form id="lb-form">
+          <input id="lb-name" maxlength="20" placeholder="Your name for the leaderboard" autocomplete="off" />
+          <button type="submit" id="lb-submit">Save</button>
+        </form>
+        <p id="lb-status" class="phase"></p>
+        <ol id="lb-list"></ol>
         <button id="again">Hunt again</button>
       </div>
     </div>
@@ -68,6 +76,7 @@
           <span><b>Left thumb</b> move</span><span><b>Right thumb</b> look</span><span><b>Buttons</b> traps, bait, light</span>
         </div>
         <p class="phase">Headphones help: Bill's sounds are 3D.</p>
+        <div id="menu-board"><p class="eyebrow">Fastest kills</p><ol id="menu-list"><li class="muted">Loading…</li></ol></div>
       </div>
     </div>
 

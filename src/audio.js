@@ -51,6 +51,18 @@ export class Sfx {
           d[i] = Math.sin(2 * Math.PI * f * t) * env;
         }
       }),
+      gong: makeBuffer(ctx, 6, (d, r) => {
+        // Inharmonic partials with long, uneven decays + a soft mallet thump.
+        const parts = [[92, 1.0, 0.55], [139, 0.8, 0.7], [187, 0.65, 0.9], [251, 0.5, 1.2], [323, 0.4, 1.5], [412, 0.3, 2.0], [529, 0.22, 2.6], [688, 0.15, 3.4]];
+        for (let i = 0; i < d.length; i++) {
+          const t = i / r;
+          let s = 0;
+          for (const [f, a, k] of parts) s += a * Math.sin(2 * Math.PI * f * t * (1 + 0.004 * Math.sin(t * 3))) * Math.exp(-t * k);
+          s *= 1 + 0.25 * Math.sin(t * 5.3);
+          s += (Math.random() * 2 - 1) * Math.exp(-t * 40) * 0.6;
+          d[i] = s * Math.min(1, t * 400);
+        }
+      }),
       snap: makeBuffer(ctx, 0.45, (d, r) => {
         for (let i = 0; i < d.length; i++) {
           const t = i / r;

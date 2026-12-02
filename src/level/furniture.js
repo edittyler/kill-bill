@@ -577,6 +577,19 @@ const B = {
     return g;
   },
 
+  // Invisible anchor for the Surfs Up sign's warm glow (light added by the level).
+  discoball(f) {
+    const g = new THREE.Group();
+    cyl(g, 0.02, 0.02, 15 - f.y, '#111', 0, 0.7, 0, 4);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 1, roughness: 0.15, flatShading: true }));
+    g.add(ball);
+    return g;
+  },
+
+  surfglow() {
+    return new THREE.Group();
+  },
+
   // Board-and-batten wainscoting on the lower wall (small offices).
   wainscot(f) {
     const g = new THREE.Group();
@@ -853,7 +866,7 @@ export function footprint(f) {
 
 // Things that never block the player: hanging lights, items sitting on
 // desks, and anything mounted above head-clearance-of-a-shin.
-const NO_COLLIDE = new Set(['dome', 'wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
+const NO_COLLIDE = new Set(['discoball', 'surfglow', 'dome', 'wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
 export function collides(f) {
   return !NO_COLLIDE.has(f.t) && !(f.y > 0.5);
 }

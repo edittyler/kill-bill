@@ -14,6 +14,8 @@ import { Snacks } from './game/snacks.js';
 import { Clues } from './game/clues.js';
 import { aim, aimAt, buildSurfaces } from './game/surfaces.js';
 import { Sfx } from './audio.js';
+import { submitScore, topScores } from './leaderboard.js';
+import { SquirtGun, buildEggBox, buildSquirtGun, animateEggBox, HITS_TO_KILL } from './game/squirtgun.js';
 
 // URL switches for testing:
 //   ?debug               show position and Bill's state
@@ -90,6 +92,125 @@ let time = 0;
 
 const ai = new RatAI({ grid, data: ratData, planters: level.planters, emit: onRatEvent });
 
+// Easter egg: one storage-room box opens to reveal a squirt gun full of rat poison.
+const eggSpec = office.furniture.find((f) => f.egg);
+const eggBox = buildEggBox(eggSpec);
+scene.add(eggBox);
+const eggGun = buildSquirtGun();
+eggGun.position.set(0, 0.18, 0);
+eggGun.rotation.set(0, 0.7, Math.PI / 2);
+eggBox.add(eggGun);
+const gun = new SquirtGun(scene, camera);
+let eggState = 'closed'; // closed -> open -> taken
+
+// ---- Edit Suite extras: the reel playing on the TV wall, and a gong you can hit ----
+const tvSpec = office.furniture.find((f) => f.t === 'tvwall');
+const reel = document.createElement('video');
+reel.src = `${import.meta.env.BASE_URL}video/reel.mp4`;
+Object.assign(reel, { loop: true, muted: true, playsInline: true, autoplay: true, crossOrigin: 'anonymous' });
+reel.play().catch(() => {});
+const reelTex = new THREE.VideoTexture(reel);
+reelTex.colorSpace = THREE.SRGBColorSpace;
+{
+  const holder = new THREE.Group();
+  holder.position.set(tvSpec.x, 0, tvSpec.z);
+  holder.rotation.y = (-tvSpec.rot * Math.PI) / 180;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(tvSpec.w * 0.79, tvSpec.w * 0.79 * 9 / 16), new THREE.MeshBasicMaterial({ map: reelTex, toneMapped: false }));
+  screen.position.set(0, 4.6, 0.2);
+  holder.add(screen);
+  scene.add(holder);
+}
+
+const GONG = { x: 34.3, z: 34.55, hookY: 8.6, r: 1.25 };
+const gongPivot = new THREE.Group();
+gongPivot.position.set(GONG.x, GONG.hookY, GONG.z);
+scene.add(gongPivot);
+{
+  const string = new THREE.MeshStandardMaterial({ color: '#2b2118', roughness: 1 });
+  const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), new THREE.MeshStandardMaterial({ color: '#888', metalness: 0.8, roughness: 0.3 }));
+  hook.rotation.x = Math.PI / 2;
+  hook.position.set(GONG.x, GONG.hookY, GONG.z + 0.12);
+  scene.add(hook);
+  // two cords from the hook down to the rim, like a real hanging gong
+  for (const sx of [-1, 1]) {
+    const dx = sx * GONG.r * 0.55;
+    const dy = -(1.4 - GONG.r * 0.15);
+    const len = Math.hypot(dx, dy);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, len, 5), string);
+    cord.position.set(dx / 2, dy / 2, 0);
+    cord.rotation.z = Math.atan2(dx, -dy);
+    gongPivot.add(cord);
+  }
+  const disc = new THREE.Mesh(
+    new THREE.CylinderGeometry(GONG.r, GONG.r, 0.08, 48),
+    [new THREE.MeshStandardMaterial({ color: '#8a6a2a', metalness: 0.8, roughness: 0.35 }), new THREE.MeshStandardMaterial({ map: tex.gong, metalness: 0.5, roughness: 0.35 }), new THREE.MeshStandardMaterial({ color: '#6a5020', metalness: 0.8, roughness: 0.4 })],
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.rotation.y = -Math.PI / 2;
+  disc.position.set(0, -1.4 - GONG.r * 0.85, 0);
+  gongPivot.add(disc);
+}
+const MALLET_AT = { x: 32.45, y: 7.6, z: 34.6 };
+function buildMallet() {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), new THREE.MeshStandardMaterial({ color: '#c9a46a' }));
+  shaft.position.y = -0.75;
+  g.add(shaft);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), new THREE.MeshStandardMaterial({ color: '#b3241c', roughness: 0.9 }));
+  head.scale.y = 1.2;
+  head.position.y = -1.6;
+  g.add(head);
+  return g;
+}
+const hungMallet = buildMallet();
+hungMallet.position.set(MALLET_AT.x, MALLET_AT.y, MALLET_AT.z);
+{
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 5), new THREE.MeshStandardMaterial({ color: '#2b2118' }));
+  cord.position.set(MALLET_AT.x, MALLET_AT.y + 0.25, MALLET_AT.z);
+  scene.add(cord);
+}
+scene.add(hungMallet);
+const heldMallet = buildMallet();
+heldMallet.scale.setScalar(0.45);
+heldMallet.position.set(-0.32, -0.05, -0.7);
+heldMallet.rotation.set(0.5, 0, 0.3);
+heldMallet.visible = false;
+camera.add(heldMallet);
+let haveMallet = false;
+let gongSwing = 0;
+let gongVel = 0;
+let malletSwing = 0;
+
+function facingPoint(x, z, maxDist) {
+  const dx = x - camera.position.x;
+  const dz = z - camera.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > maxDist) return false;
+  const fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  const flat = Math.hypot(fwd.x, fwd.z) || 1;
+  return (fwd.x * dx + fwd.z * dz) / (flat * (dist || 1)) > 0.85;
+}
+
+function hitGong() {
+  gongVel += 1.2;
+  malletSwing = 1;
+  sfx?.playAt(scene, 'gong', GONG.x, 5.2, GONG.z, 1.4);
+  caption('GONNNNG…', 3);
+  // Bill hates the gong: if he can hear it, he bolts.
+  if (ai.state !== 'caught' && distTo(ai.pos.x, ai.pos.z) < 40) ai.scare(worldNow());
+}
+function worldNow() {
+  return {
+    player: { x: player.x, z: player.z, moving: player.moving, running: player.running, onStool: !!player.onStool },
+    traps: traps.list,
+    snacks: snacks.list,
+    time,
+    lit: billIsLit(),
+    los,
+  };
+}
+
 // ---- HUD ----------------------------------------------------------------
 
 const $ = (id) => document.getElementById(id);
@@ -117,6 +238,7 @@ function updateInventory() {
   $('inv-bait').textContent = BAIT_NAMES[bait];
   $('inv-bait-n').textContent = bait === 'none' ? '' : traps.bait[bait];
   for (const el of document.querySelectorAll('.slot[data-slot]')) el.classList.toggle('active', el.dataset.slot === traps.type);
+  $('inv-gun').textContent = gun.ammo;
 }
 updateInventory();
 
@@ -176,8 +298,31 @@ function onRatEvent(type, e) {
 let target = null; // what pressing E would do right now
 const STOOL_REACH = 2.6;
 
+// Close to the storage box and looking roughly at it?
+function facingEggBox() {
+  const dx = eggSpec.x - camera.position.x;
+  const dz = eggSpec.z - camera.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 4.5) return false;
+  const fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  const flat = Math.hypot(fwd.x, fwd.z) || 1;
+  const facing = (fwd.x * dx + fwd.z * dz) / (flat * (dist || 1));
+  return facing > 0.8 && fwd.y < 0.2;
+}
+
 function computeTarget() {
   camera.updateMatrixWorld();
+  if (facingPoint(GONG.x, GONG.z, 6)) {
+    if (haveMallet) return { kind: 'gong', prompt: 'E: hit the gong' };
+  }
+  if (!haveMallet && facingPoint(MALLET_AT.x, MALLET_AT.z, 5)) return { kind: 'mallet', prompt: 'E: grab the gong mallet' };
+  if (!haveMallet && facingPoint(GONG.x, GONG.z, 6)) return { kind: 'none', prompt: 'A Zildjian gong. The mallet hangs on the wall to its left.' };
+  if (eggState !== 'taken' && facingEggBox()) {
+    return eggState === 'closed'
+      ? { kind: 'eggbox', prompt: 'E: open the box' }
+      : { kind: 'egggun', prompt: "E: take the kid's squirt gun (it smells like rat poison…)" };
+  }
   const snackHit = aimAt(camera, snacks.meshes, 6);
   if (snackHit) {
     const s = snackHit.object.userData.snack;
@@ -229,7 +374,24 @@ function use() {
   if (!playing || over) return;
   const t = target;
   if (!t) return;
-  if (t.kind === 'snack') {
+  if (t.kind === 'mallet') {
+    haveMallet = true;
+    hungMallet.visible = false;
+    heldMallet.visible = true;
+    toast('Got the gong mallet. Go on, hit it.', 3);
+  } else if (t.kind === 'gong') {
+    hitGong();
+  } else if (t.kind === 'eggbox') {
+    eggState = 'open';
+    eggBox.userData.opening = true;
+    toast("There's a kid's squirt gun in here. The tank is full of something green…", 4);
+  } else if (t.kind === 'egggun') {
+    eggState = 'taken';
+    eggGun.visible = false;
+    gun.equip();
+    document.body.classList.add('has-gun');
+    toast('Squirt gun loaded with liquid rat poison! Right-click or R to squirt. Three hits and Bill is done.', 6);
+  } else if (t.kind === 'snack') {
     snacks.remove(t.snack);
     traps.bait.snack++;
     traps.baitSel = 'snack';
@@ -262,8 +424,19 @@ function climb() {
   if (r === 'on') toast('You climb up on the stool. You can reach the cabinet tops from here.', 3);
 }
 
+function squirt() {
+  if (!playing || over || !gun.held) return;
+  if (gun.ammo <= 0) {
+    toast('The squirt gun is empty.', 2);
+    return;
+  }
+  if (gun.fire()) sfx?.playAt(scene, 'crinkle', camera.position.x, camera.position.y - 0.4, camera.position.z, 0.25);
+  updateInventory();
+}
+
 function action(act) {
   if (act === 'use') use();
+  else if (act === 'squirt') squirt();
   else if (act === 'trap') traps.cycleType();
   else if (act === 'bait') traps.cycleBait();
   else if (act === 'light') toggleLight();
@@ -278,6 +451,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyQ' || e.code === 'Digit3') traps.cycleBait();
   else if (e.code === 'KeyE') use();
   else if (e.code === 'KeyF') toggleLight();
+  else if (e.code === 'KeyR') squirt();
   else if (e.code === 'Space') {
     e.preventDefault();
     climb();
@@ -286,7 +460,9 @@ addEventListener('keydown', (e) => {
 });
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (player.controls.isLocked && e.button === 0) use();
+  if (player.controls.isLocked && e.button === 2) squirt();
 });
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---- game flow ------------------------------------------------------------
 
@@ -307,6 +483,7 @@ function begin() {
     ratLoop = sfx.attachLoop(ratMesh);
   }
   sfx.resume();
+  reel.play().catch(() => {});
   if (!started) {
     started = true;
     toast("It's after hours. Bill is in here somewhere. Listen, and check the planters.", 6);
@@ -331,6 +508,25 @@ player.controls.addEventListener('unlock', () => {
 });
 
 function gameOver(trap) {
+  lastKill = { seconds: time, traps: traps.placed, method: trap.poison ? 'squirt' : 'trap' };
+  showBoard($('lb-list'));
+  if (trap.poison) {
+    over = true;
+    $('end-days').textContent = START_DAY + Math.floor(time / SECONDS_PER_DAY);
+    $('end-time').textContent = fmt(time);
+    $('end-traps').textContent = traps.placed;
+    $('end-misses').textContent = traps.misses;
+    $('end-line').textContent = `Bill is dead. Hosed down with rat poison from a kid's squirt gun in the ${where(trap.x, trap.z)}. You found the easter egg!`;
+    $('end-best').textContent = '';
+    setTimeout(() => {
+      if (document.pointerLockElement) document.exitPointerLock();
+      hud.hidden = true;
+      touchLayer.hidden = true;
+      menu.classList.add('hidden');
+      $('end').hidden = false;
+    }, 1800);
+    return;
+  }
   over = true;
   const days = START_DAY + Math.floor(time / SECONDS_PER_DAY);
   $('end-days').textContent = days;
@@ -356,6 +552,39 @@ function gameOver(trap) {
   }, 1800);
 }
 $('again').addEventListener('click', () => location.reload());
+
+// ---- leaderboard ----------------------------------------------------------
+let lastKill = null;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+async function showBoard(list, highlight = null) {
+  try {
+    const rows = await topScores(10);
+    list.innerHTML = rows.length
+      ? rows.map((r) => `<li class="${highlight && r.name === highlight.name && Math.abs(r.seconds - highlight.seconds) < 0.2 ? 'me' : ''}">${esc(r.name)}${r.method === 'squirt' ? ' 🔫' : ''}<span>${fmt(r.seconds)}</span></li>`).join('')
+      : '<li class="muted">No kills yet. Be the first.</li>';
+  } catch {
+    list.innerHTML = '<li class="muted">Leaderboard is offline right now.</li>';
+  }
+}
+showBoard($('menu-list'));
+try { $('lb-name').value = localStorage.getItem('killbill.name') || ''; } catch {}
+$('lb-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!lastKill) return;
+  const name = $('lb-name').value;
+  $('lb-submit').disabled = true;
+  $('lb-status').textContent = 'Saving…';
+  try {
+    await submitScore({ name, ...lastKill });
+    try { localStorage.setItem('killbill.name', name.trim()); } catch {}
+    $('lb-status').textContent = 'Saved! Here are the fastest kills:';
+    $('lb-form').hidden = true;
+    await showBoard($('lb-list'), { name: name.trim().replace(/\s+/g, ' ').slice(0, 20), seconds: Math.round(lastKill.seconds * 10) / 10 });
+  } catch (err) {
+    $('lb-status').textContent = err.message;
+    $('lb-submit').disabled = false;
+  }
+});
 
 // ---- test hooks -----------------------------------------------------------
 
@@ -427,6 +656,32 @@ renderer.setAnimationLoop((now) => {
     clues.update(time);
   }
 
+  // Gong swing + mallet swing
+  gongVel += (-gongSwing * 9 - gongVel * 0.9) * dt;
+  gongSwing += gongVel * dt;
+  gongPivot.rotation.x = gongSwing * 0.25;
+  malletSwing = Math.max(0, malletSwing - dt * 4);
+  heldMallet.rotation.x = 0.5 - Math.sin(malletSwing * Math.PI) * 1.2;
+
+  // Easter egg: box flaps, poison droplets, hits on Bill
+  animateEggBox(eggBox, dt);
+  if (gun.held) {
+    const target = ai.visible && ai.state !== 'caught' ? new THREE.Vector3(ai.pos.x, ai.pos.y + 0.28, ai.pos.z) : null;
+    if (gun.update(dt, target) && active) {
+      gun.hits++;
+      sfx?.playAt(scene, 'squeak', ai.pos.x, ai.pos.y + 0.3, ai.pos.z, 1);
+      if (gun.hits >= HITS_TO_KILL) {
+        ai.state = 'caught';
+        ai.path = [];
+        gameOver({ poison: true, x: ai.pos.x, y: ai.pos.y, z: ai.pos.z });
+      } else {
+        ai.slow = (ai.slow ?? 1) * 0.7; // the poison is slowing him down
+        toast(`Direct hit! Bill is soaked in poison (${gun.hits}/${HITS_TO_KILL}). He's slowing down. After him!`, 3);
+        ai.scare(worldNow());
+      }
+    }
+  }
+
   // Bill's body
   ratMesh.visible = ai.visible;
   ratMesh.position.set(ai.pos.x, ai.pos.y, ai.pos.z);
@@ -484,18 +739,8 @@ renderer.setAnimationLoop((now) => {
 });
 
 // Exposed for automated checks (Playwright).
-function worldNow() {
-  return {
-    player: { x: player.x, z: player.z, moving: player.moving, running: player.running, onStool: !!player.onStool },
-    traps: traps.list,
-    snacks: snacks.list,
-    time,
-    lit: billIsLit(),
-    los,
-  };
-}
 window.__game = {
-  player, level, scene, ai, traps, snacks, clues, grid, camera,
+  player, level, scene, ai, traps, snacks, clues, grid, camera, gun, eggBox,
   get time() { return time; },
   get over() { return over; },
   test: {

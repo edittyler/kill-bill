@@ -404,6 +404,7 @@ const IMAGE_DECOR = [
   ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong', 'palm-print', 'corkboard'].map((n) => [n, `west/${n}.jpg`]),
   ['moose', 'west/moose.png'],
   ['castle', 'west/castle.png'],
+  ['surfsup', 'west/surfsup.jpg'],
   ...['cluster-left', 'cluster-mid', 'cluster-right', 'cluster-hall'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
   ['m-figure2', 'meeting/figure2.png'],
 ];

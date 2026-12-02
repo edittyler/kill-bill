@@ -18,10 +18,12 @@ repo (it's public); attach the two Archive zips again when they're needed.
   lounge shelving + marble table + jute rug, more flower art on main-floor walls.
 
 ## Still to build
-1. **Online leaderboard** (last): needs a Supabase project's Project URL and
-   anon public key (never the service-role key or DB password).
-2. Optional: studio scribble painting is still a drawn stand-in (the fig
+1. Optional: the studio scribble painting is still a drawn stand-in (the fig
    blocks it in every photo); a straight-on photo would fix it.
+2. Optional: the pink flower canvas leaning on the half wall is a plain pink
+   panel; a straight-on photo would let it be cropped in.
+
+Leaderboard: done (Supabase project `mrdjqqlbriatfwxpcgxt`, table `scores`).
 
 ## Measurements: done (2026-12-02)
 All walls, doors and windows were checked against the framing plan

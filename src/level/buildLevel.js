@@ -299,6 +299,7 @@ export function buildLevel(data, tex, opts = {}) {
 
   const lights = [];
   for (const f of data.furniture) {
+    if (f.egg) continue; // the easter-egg box is built (and opened) by the game
     const obj = place(buildFurniture(f), f.x, f.z, f.rot || 0, f.y || 0);
     staticRoot.add(label(obj, f.t));
     if (f.light && (!opts.night || f.night)) lights.push([f.x, f.y - 0.6, f.z]);

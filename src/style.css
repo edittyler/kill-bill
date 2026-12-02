@@ -89,3 +89,17 @@ body.touch #days { top: 10px; font-size: 14px; }
 body.touch #room { top: 150px; font-size: 13px; }
 body.touch #toast { bottom: auto; top: 190px; font-size: 14px; }
 body.touch #caption { top: 112px; }
+
+/* Easter egg: the squirt gun only shows up once you've found it. */
+.slot.gun, #buttons button.gun { display: none; }
+body.has-gun .slot.gun { display: block; border-color: #9be37a; }
+body.has-gun #buttons button.gun { display: block; background: #9be37a; color: #1b2a10; }
+
+#lb-form { display: flex; gap: 8px; justify-content: center; margin: 10px 0 4px; }
+#lb-name { font: inherit; padding: 10px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: var(--ink); width: min(240px, 60vw); }
+#lb-form button { font-size: 15px; padding: 10px 18px; }
+#lb-list, #menu-list { text-align: left; margin: 8px auto 12px; padding-left: 28px; max-width: 320px; font-size: 14px; line-height: 1.7; }
+#lb-list li span, #menu-list li span { float: right; color: var(--accent-2); font-variant-numeric: tabular-nums; }
+#lb-list li.me { color: var(--accent-2); font-weight: 700; }
+#menu-board { margin-top: 14px; }
+.muted { opacity: 0.6; list-style: none; margin-left: -28px; text-align: center; }

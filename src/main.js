@@ -618,7 +618,7 @@ async function showBoard(list, highlight = null) {
   try {
     const rows = await topScores(10);
     list.innerHTML = rows.length
-      ? rows.map((r) => `<li class="${highlight && r.name === highlight.name && Math.abs(r.seconds - highlight.seconds) < 0.2 ? 'me' : ''}">${esc(r.name)}${r.method === 'squirt' ? ' 🔫' : ''}<span>${fmt(r.seconds)}</span></li>`).join('')
+      ? rows.map((r) => `<li class="${highlight && r.name === highlight.name && Math.abs(r.seconds - highlight.seconds) < 0.2 ? 'me' : ''}">${esc(r.name)}${r.method === 'squirt' ? ' 🎯' : ''}<span>${fmt(r.seconds)}</span></li>`).join('')
       : '<li class="muted">No kills yet. Be the first.</li>';
   } catch {
     list.innerHTML = '<li class="muted">Leaderboard is offline right now.</li>';

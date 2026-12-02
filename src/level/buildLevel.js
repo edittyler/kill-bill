@@ -73,7 +73,7 @@ function buildWall(w, opts = {}) {
           const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.color || (o.label === 'EXIT' ? '#ecebe6' : '#8a5a36')), cx, 0, 0);
           if (o.glazed) {
             // Full-height glass panel (call booth doors).
-            addBox(frame, ow - 0.7, DOOR_TOP - 1.4, t * 0.62, mat('#9fb4bd', { roughness: 0.1, metalness: 0.2 }), cx, 0.8, 0);
+            addBox(frame, ow - 0.7, DOOR_TOP - 1.4, t * 0.72, mat('#9fb4bd', { roughness: 0.1, metalness: 0.2 }), cx, 0.8, 0);
           }
           door.userData.door = true;
           // Handles on both faces.
@@ -147,7 +147,26 @@ function buildRug(r, tex) {
   return m;
 }
 
-function buildDecor(d, tex) {
+// Half-thickness of the wall a decor item hangs on (nearest wall running the
+// matching direction), so it can sit exactly on the wall's surface.
+function wallHalf(walls, d) {
+  const horiz = d.face === 'N' || d.face === 'S';
+  let best = null;
+  for (const w of walls) {
+    const isH = Math.abs(w.z2 - w.z1) < 0.01;
+    const isV = Math.abs(w.x2 - w.x1) < 0.01;
+    if (horiz ? !isH : !isV) continue;
+    const dist = horiz ? Math.abs(w.z1 - d.z) : Math.abs(w.x1 - d.x);
+    const along = horiz ? d.x : d.z;
+    const lo = horiz ? Math.min(w.x1, w.x2) : Math.min(w.z1, w.z2);
+    const hi = horiz ? Math.max(w.x1, w.x2) : Math.max(w.z1, w.z2);
+    if (dist > 0.05 || along < lo - 0.5 || along > hi + 0.5) continue;
+    if (!best || dist < best.dist) best = { dist, t: w.t };
+  }
+  return best ? best.t / 2 : 0.3;
+}
+
+function buildDecor(d, tex, walls) {
   const g = new THREE.Group();
   const map = tex[d.tex];
   if (d.frame && !d.flat) {
@@ -168,12 +187,15 @@ function buildDecor(d, tex) {
       ...(d.cutout ? { transparent: true, alphaTest: 0.5 } : {}),
     }),
   );
-  pic.position.z = d.flat ? 0 : 0.16; // clear of the frame's front face (0.12)
+  pic.position.z = 0;
   g.add(pic);
   const [nx, nz] = FACE_NORMAL[d.face];
-  // Cutouts and plaques sit just off the wall face (walls are up to 0.6 ft thick).
-  const off = d.flat ? 0.22 : d.cutout || d.round ? 0.16 : 0.32;
-  const out = off + (d.proud || 0) - (d.inset || 0);
+  // Layer everything off the actual wall surface so nothing shares a plane:
+  // wallpaper (flat) +0.03, art/cutouts/mirrors +0.07, frames sit behind their picture.
+  const half = wallHalf(walls, d);
+  const off = half + (d.flat ? 0.03 : d.cutout || d.round ? 0.07 : 0.05);
+  if (!d.flat && !d.cutout && !d.round) pic.position.z = d.frame ? 0.14 : 0.03;
+  const out = off + (d.proud || 0);
   g.position.set(d.x + nx * out, d.base ? d.y + d.h / 2 : d.y, d.z + nz * out);
   g.rotation.y = FACE_ROT[d.face];
   return g;
@@ -288,7 +310,7 @@ export function buildLevel(data, tex, opts = {}) {
     return { ...p, soilY: (p.y || 0) + obj.userData.soilY };
   });
 
-  for (const d of data.decor) staticRoot.add(label(buildDecor(d, tex), `decor:${d.tex}`));
+  for (const d of data.decor) staticRoot.add(label(buildDecor(d, tex, data.walls), `decor:${d.tex}`));
 
   ceilingRoot.add(buildCeiling(data.ceiling));
   ceilingRoot.add(buildTrusses(null, data.ceiling));

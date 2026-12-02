@@ -57,7 +57,7 @@ const B = {
     }
     if (f.style === 'frame') {
       box(g, f.w, 0.12, f.d, f.c, 0, h - 0.12, 0, { roughness: 0.5 });
-      box(g, f.w * 0.75, 0.01, f.d * 0.55, '#1a1a1a', 0, h, 0.1);
+      box(g, f.w * 0.75, 0.01, f.d * 0.55, '#1a1a1a', 0, h + 0.02, 0.1);
       for (const sx of [-1, 1]) {
         box(g, 0.1, h - 0.12, f.d - 0.1, '#151515', sx * (f.w / 2 - 0.1), 0, 0, { metalness: 0.5, roughness: 0.4 });
       }
@@ -494,7 +494,7 @@ const B = {
     const g = new THREE.Group();
     box(g, 1.6, 2.7, 1.6, '#9ea3a8', 0, 0, 0, { metalness: 0.6, roughness: 0.3 });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.2), mat('#1f3a44', { emissive: '#28505c', emissiveIntensity: 0.5 }));
-    glass.position.set(0, 1.4, 0.81);
+    glass.position.set(0, 1.4, 0.83);
     g.add(glass);
     return g;
   },
@@ -557,6 +557,23 @@ const B = {
     box(g, 2.4, 2.2, 0.03, front, 0, 0.5, 0.86);
     box(g, 2.7, 0.15, 1.8, '#f2f2f0', 0, 2.9, 0, { roughness: 0.2 });
     cyl(g, 0.04, 0.04, 0.5, '#b89a5a', 0, 3.05, -0.55, 8, { metalness: 0.8, roughness: 0.3 });
+    return g;
+  },
+
+  // Vertical wood-board TV wall with a wall-mounted TV (Edit Suite, on the diagonal wall).
+  tvwall(f) {
+    const g = new THREE.Group();
+    const boards = 9;
+    for (let i = 0; i < boards; i++) {
+      const bw = f.w / boards;
+      box(g, bw - 0.03, f.h, 0.06, i % 2 ? '#b0703a' : '#a8683a', -f.w / 2 + bw * (i + 0.5), 0, 0);
+    }
+    box(g, f.w + 0.2, 0.15, 0.1, '#7a4a28', 0, f.h, 0);
+    for (const sx of [-1, 1]) box(g, 0.1, f.h, 0.1, '#7a4a28', sx * (f.w / 2 + 0.05), 0, 0);
+    box(g, f.w * 0.82, 2.4, 0.12, '#0b0b0b', 0, 3.4, 0.1);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(f.w * 0.79, 2.25), mat('#14161c', { emissive: '#0e1016', emissiveIntensity: 1, roughness: 0.2 }));
+    screen.position.set(0, 4.6, 0.17);
+    g.add(screen);
     return g;
   },
 
@@ -726,7 +743,7 @@ export function buildPlanter(p) {
   } else {
     const potR = kind === 'fiddle' ? 0.9 : 0.75;
     const potH = kind === 'fiddle' ? 1.6 : 1.3;
-    const potC = kind === 'cactus' ? '#b0603a' : kind === 'spiky' ? '#2d2d2d' : '#d8cbb7';
+    const potC = kind === 'palm' ? '#8a6a4a' : kind === 'spiky' ? '#2d2d2d' : '#d8cbb7';
     cyl(g, potR, potR * 0.78, potH, potC, 0, 0, 0, 18);
     soil(potR * 0.92, potH + 0.03); // just above the pot's top so it's visible
     const top = potH;
@@ -743,6 +760,17 @@ export function buildPlanter(p) {
         leaf.position.set(Math.cos(a) * 0.3, top + 1.1, Math.sin(a) * 0.3);
         leaf.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
         g.add(leaf);
+      }
+    } else if (kind === 'palm') {
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const stem = cyl(g, 0.02, 0.03, 2.6 + (i % 3) * 0.5, '#5a7a3a', Math.cos(a) * 0.15, top, Math.sin(a) * 0.15, 5);
+        stem.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+        const frond = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), mat(i % 2 ? '#3f7a34' : '#2f6b2a'));
+        frond.scale.set(1.5, 0.15, 0.6);
+        frond.position.set(Math.cos(a) * 1.0, top + 2.6 + (i % 3) * 0.45, Math.sin(a) * 1.0);
+        frond.rotation.y = -a;
+        g.add(frond);
       }
     } else if (kind === 'fiddle') {
       cyl(g, 0.06, 0.08, 4.4, '#5a3a22', 0, top, 0, 6);
@@ -801,6 +829,8 @@ export function footprint(f) {
       return [1.2, 1.6];
     case 'vanity':
       return [2.6, 1.7];
+    case 'tvwall':
+      return null;
     case 'monkey':
       return [2.0, 1.7];
     case 'speaker':

@@ -403,6 +403,7 @@ const IMAGE_DECOR = [
   // West wing and small-office art, straightened from the office photos.
   ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong'].map((n) => [n, `west/${n}.jpg`]),
   ['moose', 'west/moose.png'],
+  ...['cluster-left', 'cluster-mid', 'cluster-right'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
   ['m-figure2', 'meeting/figure2.png'],
 ];
 
@@ -440,6 +441,7 @@ export async function loadTextures() {
     stripe: stripe(),
     woodPanel: woodPanel(),
     shag: shag(),
+    grayWall: poster((g, w, h) => { g.fillStyle = '#7f8388'; g.fillRect(0, 0, w, h); }, 32, 32),
     hextile: poster((g, w, h) => {
       g.fillStyle = '#d9d6cf'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#f6f5f1';

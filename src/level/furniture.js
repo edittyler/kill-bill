@@ -159,6 +159,20 @@ const B = {
       box(g, 0.08, 0.8, 0.08, w, 0, 1.55, -0.6);
       return g;
     }
+    if (f.style === 'eames' || f.style === 'metal') {
+      const c = f.c || '#f4f3ef';
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(0.8, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(c, { side: THREE.DoubleSide, roughness: 0.4 }));
+      shell.scale.set(1, 0.5, 1);
+      shell.position.y = 1.85;
+      g.add(shell);
+      box(g, 1.5, 0.9, 0.08, c, 0, 1.75, -0.65);
+      const leg = f.style === 'metal' ? c : '#d9b07a';
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const l = box(g, 0.06, 1.5, 0.06, leg, sx * 0.5, 0, sz * 0.5);
+        l.rotation.set(sz * 0.12, 0, -sx * 0.12);
+      }
+      return g;
+    }
     if (f.style === 'school') {
       const w = f.c || '#d6b689';
       box(g, 1.4, 0.1, 1.4, w, 0, 1.5, 0);
@@ -231,6 +245,19 @@ const B = {
     return g;
   },
 
+  dome(f) {
+    const g = new THREE.Group();
+    cyl(g, 0.02, 0.02, 15 - f.y, '#111', 0, 1.0, 0, 4);
+    const shade = new THREE.Mesh(new THREE.SphereGeometry(1.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#161616', { side: THREE.DoubleSide, roughness: 0.4 }));
+    shade.scale.y = 0.75;
+    g.add(shade);
+    const bulb = new THREE.Mesh(new THREE.CircleGeometry(1.35, 20), mat('#fff3d6', { emissive: '#fff1cc', emissiveIntensity: 2 }));
+    bulb.rotation.x = Math.PI / 2;
+    bulb.position.y = 0.02;
+    g.add(bulb);
+    return g;
+  },
+
   linear(f) {
     const g = new THREE.Group();
     const top = 15 - f.y;
@@ -249,7 +276,10 @@ const B = {
     const legH = 0.6;
     const bodyH = f.h - legH;
     box(g, f.w, bodyH, f.d, f.c, 0, legH, 0);
-    if (f.open) {
+    if (f.rattan) {
+      const doors = Math.max(2, Math.round(f.w / 1.4));
+      for (let i = 0; i < doors; i++) box(g, f.w / doors - 0.15, bodyH - 0.3, 0.03, '#c9a46a', -f.w / 2 + (f.w / doors) * (i + 0.5), legH + 0.15, f.d / 2 + 0.01);
+    } else if (f.open) {
       box(g, f.w - 0.3, bodyH - 0.3, 0.05, '#2b1a12', 0, legH + 0.15, f.d / 2 + 0.01);
     } else {
       const doors = Math.max(2, Math.round(f.w / 2));
@@ -534,11 +564,11 @@ const B = {
   // Surfboard-shaped black coffee table with a wood edge.
   ovaltable(f) {
     const g = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 48), mat('#151517', { roughness: 0.6 }));
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 48), mat(f.c || '#151517', { roughness: 0.6 }));
     top.scale.set(f.w / 2, 1, f.d / 2);
     top.position.y = f.h - 0.05;
     g.add(top);
-    const edge = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.06, 48), mat('#a0683a'));
+    const edge = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.06, 48), mat(f.edge || '#a0683a'));
     edge.scale.set(f.w / 2 + 0.02, 1, f.d / 2 + 0.02);
     edge.position.y = f.h - 0.13;
     g.add(edge);
@@ -750,7 +780,7 @@ export function footprint(f) {
 
 // Things that never block the player: hanging lights, items sitting on
 // desks, and anything mounted above head-clearance-of-a-shin.
-const NO_COLLIDE = new Set(['wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
+const NO_COLLIDE = new Set(['dome', 'wainscot', 'pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood', 'plank', 'uppercab', 'globe', 'fan', 'desklamp', 'succulent']);
 export function collides(f) {
   return !NO_COLLIDE.has(f.t) && !(f.y > 0.5);
 }

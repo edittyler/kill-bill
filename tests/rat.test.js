@@ -135,7 +135,7 @@ describe("Bill's behaviour", () => {
 
   it('can be caught on top of the kitchen cabinets', () => {
     const ai = new RatAI({ grid, data: ratData, planters, rng: seeded(5) });
-    const trap = { id: 'top', type: 'snap', bait: 'snack', armed: true, x: 43.6, y: 7.62, z: 6.2 };
+    const trap = { id: 'top', type: 'snap', bait: 'snack', armed: true, x: 44.6, y: 7.62, z: 6.2 };
     const goal = ai.trapGoal(trap);
     expect(goal).not.toBeNull();
     expect(goal.route).toBe(ai.routes['kitchen-top']);

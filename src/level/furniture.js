@@ -96,6 +96,38 @@ function boardTexture(f) {
   return t.clone();
 }
 
+// A box with a rectangular hole straight through it (for sink cut-outs).
+// The hole is centred at (hx, hz) relative to the box centre.
+function holedBox(g, w, h, d, color, x, y, z, hx, hz, hw, hd, opts) {
+  const a0 = hx - hw / 2;
+  const a1 = hx + hw / 2;
+  const b0 = hz - hd / 2;
+  const b1 = hz + hd / 2;
+  const parts = [
+    [-w / 2, a0, -d / 2, d / 2],
+    [a1, w / 2, -d / 2, d / 2],
+    [a0, a1, b1, d / 2],
+    [a0, a1, -d / 2, b0],
+  ];
+  for (const [x0, x1, z0, z1] of parts) {
+    if (x1 - x0 > 0.001 && z1 - z0 > 0.001) box(g, x1 - x0, h, z1 - z0, color, x + (x0 + x1) / 2, y, z + (z0 + z1) / 2, opts);
+  }
+}
+
+// An open-topped basin hanging below y (inner size w x d, given depth).
+function basin(g, x, y, z, w, d, depth, color, opts) {
+  const t = 0.02;
+  box(g, w + 2 * t, t, d + 2 * t, color, x, y - depth, z, opts);
+  for (const s of [-1, 1]) {
+    box(g, t, depth, d + 2 * t, color, x + s * (w / 2 + t / 2), y - depth, z, opts);
+    box(g, w, depth, t, color, x, y - depth, z + s * (d / 2 + t / 2), opts);
+  }
+  const drain = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), mat('#2a2a2a', { metalness: 0.6, roughness: 0.4 }));
+  drain.rotation.x = -Math.PI / 2;
+  drain.position.set(x, y - depth + t + 0.003, z);
+  g.add(drain);
+}
+
 const B = {
   box(f) {
     const g = new THREE.Group();
@@ -421,8 +453,18 @@ const B = {
 
   counter(f) {
     const g = new THREE.Group();
-    box(g, f.w, f.h - 0.15, f.d - 0.1, f.c, 0, 0, -0.05);
-    box(g, f.w - 0.01, 0.15, f.d, f.top || '#ecebe8', 0, f.h - 0.15, 0, { roughness: 0.4 });
+    if (f.hole) {
+      // Cut-out for an undermount sink: the top and the upper part of the
+      // cabinet open up so the sink's basin (built by the sink) shows.
+      const [hx, hz, hw, hd] = f.hole;
+      const band = 0.8;
+      box(g, f.w, f.h - 0.15 - band, f.d - 0.1, f.c, 0, 0, -0.05);
+      holedBox(g, f.w, band, f.d - 0.1, f.c, 0, f.h - 0.15 - band, -0.05, hx, hz + 0.05, hw + 0.08, hd + 0.08);
+      holedBox(g, f.w - 0.01, 0.15, f.d, f.top || '#ecebe8', 0, f.h - 0.15, 0, hx, hz, hw, hd, { roughness: 0.4 });
+    } else {
+      box(g, f.w, f.h - 0.15, f.d - 0.1, f.c, 0, 0, -0.05);
+      box(g, f.w - 0.01, 0.15, f.d, f.top || '#ecebe8', 0, f.h - 0.15, 0, { roughness: 0.4 });
+    }
     const doors = Math.max(1, Math.round(f.w / 1.6));
     for (let i = 1; i < doors; i++) box(g, 0.04, f.h - 0.5, 0.03, shadeHex(f.c, 0.75), -f.w / 2 + (f.w / doors) * i, 0.2, f.d / 2 - 0.08);
     return g;
@@ -1029,9 +1071,12 @@ const B = {
   vanity(f) {
     const g = new THREE.Group();
     const front = f.style === 'rattan' ? '#c9a46a' : '#6b4426';
-    box(g, 2.6, 2.6, 1.7, f.c, 0, 0.3, 0);
+    // Cabinet, opened at the top for the integrated basin.
+    box(g, 2.6, 2.0, 1.7, f.c, 0, 0.3, 0);
+    holedBox(g, 2.6, 0.6, 1.7, f.c, 0, 2.3, 0, 0, 0.1, 1.48, 1.03);
     box(g, 2.4, 2.2, 0.03, front, 0, 0.5, 0.86);
-    box(g, 2.7, 0.15, 1.8, '#f2f2f0', 0, 2.9, 0, { roughness: 0.2 });
+    holedBox(g, 2.7, 0.15, 1.8, '#f2f2f0', 0, 2.9, 0, 0, 0.1, 1.4, 0.95, { roughness: 0.2 });
+    basin(g, 0, 3.05, 0.1, 1.4, 0.95, 0.5, '#f2f2f0', { roughness: 0.2 });
     cyl(g, 0.04, 0.04, 0.5, '#b89a5a', 0, 3.05, -0.55, 8, { metalness: 0.8, roughness: 0.3 });
     return g;
   },
@@ -1063,10 +1108,13 @@ const B = {
   },
 
   // Countertop gear from the kitchen photos.
+  // Stainless undermount sink: a deep basin below the counter's cut-out, a
+  // thin steel lip around it and a black gooseneck faucet.
   sink() {
     const g = new THREE.Group();
-    box(g, 1.9, 0.06, 1.4, '#f4f4f2', 0, 0, 0, { roughness: 0.2 });
-    box(g, 1.6, 0.02, 1.1, '#d9dcde', 0, 0.06, 0, { roughness: 0.2 });
+    const steel = { metalness: 0.6, roughness: 0.35 };
+    basin(g, 0, 0, 0, 1.6, 1.1, 0.7, '#c4c8cb', steel);
+    holedBox(g, 1.76, 0.02, 1.26, '#d4d7da', 0, 0.004, 0, 0, 0, 1.6, 1.1, steel);
     const arm = cyl(g, 0.05, 0.05, 1.1, '#151515', 0, 0.06, -0.7, 8, { metalness: 0.4, roughness: 0.4 });
     arm.castShadow = false;
     const spout = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 16, Math.PI), mat('#151515', { metalness: 0.4, roughness: 0.4 }));

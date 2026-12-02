@@ -396,7 +396,7 @@ function use() {
     eggGun.visible = false;
     gun.equip();
     document.body.classList.add('has-gun');
-    toast(`${swapped ? 'Mallet back on its hook. ' : ''}Squirt gun loaded with liquid rat poison! Right-click or R to squirt. Three hits and Bill is done. (G to put it back)`, 6);
+    toast(`${swapped ? 'Mallet back on its hook. ' : ''}Squirt gun loaded with liquid rat poison! Click (hold to spray) to squirt; E still grabs things. Three hits and Bill is done. (G to put it back)`, 6);
   } else if (t.kind === 'snack') {
     snacks.remove(t.snack);
     traps.bait.snack++;
@@ -455,7 +455,7 @@ function putDown(quiet = false) {
 function squirt() {
   if (!playing || over || !gun.held) return;
   if (gun.ammo <= 0) {
-    toast('The squirt gun is empty.', 2);
+    if (!triggerHeld || toastTimer <= 0) toast('The squirt gun is empty.', 2);
     return;
   }
   if (gun.fire()) sfx?.playAt(scene, 'crinkle', camera.position.x, camera.position.y - 0.4, camera.position.z, 0.25);
@@ -488,9 +488,19 @@ addEventListener('keydown', (e) => {
   }
   updateInventory();
 });
+// Mouse: with the squirt gun in hand, left-click (hold to keep spraying)
+// squirts; E still picks things up. Otherwise left-click uses/places.
+let triggerHeld = false;
 renderer.domElement.addEventListener('mousedown', (e) => {
-  if (player.controls.isLocked && e.button === 0) use();
-  if (player.controls.isLocked && e.button === 2) squirt();
+  if (!player.controls.isLocked) return;
+  if (e.button === 0 && gun.held) {
+    triggerHeld = true;
+    squirt();
+  } else if (e.button === 0) use();
+  else if (e.button === 2) squirt();
+});
+addEventListener('mouseup', (e) => {
+  if (e.button === 0) triggerHeld = false;
 });
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -685,6 +695,9 @@ renderer.setAnimationLoop((now) => {
     snacks.update(dt);
     clues.update(time);
   }
+
+  if (triggerHeld && gun.held && active) squirt();
+  if (!gun.held) triggerHeld = false;
 
   // Gong swing + mallet swing
   gongVel += (-gongSwing * 9 - gongVel * 0.9) * dt;

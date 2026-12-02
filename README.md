@@ -66,6 +66,6 @@ position and Bill's state, `?day` uses daytime lighting, and
 In the Storage Office (the room with three cardboard boxes, north wall next to
 the Color Suite), face the single box on the left and press **E** to open it.
 Inside is a kid's squirt gun loaded with liquid rat poison. Take it, then
-**right-click or R** (or the Squirt button on phones) to squirt. Each hit
+**click** (hold to keep spraying; R also works, or the Squirt button on phones) to squirt. Each hit
 slows Bill down; three hits and he's dead. 40 squirts per tank.
 

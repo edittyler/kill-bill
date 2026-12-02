@@ -20,6 +20,16 @@ repo (it's public); attach the two Archive zips again when they're needed.
 5. Optional: replace the two remaining drawn stand-ins (studio scribble
    painting, small palm print) with crops from straight-on photos.
 
+## Measurements: use the framing plan
+The original graph-paper drawing (`FINAL_230SOMERVILLEAVE-FRAMING.pdf`) has the
+real dimensions of the space. Treat it as the source for wall positions,
+room sizes and door/window locations; use the photos for what's in each room.
+The outer shell already follows it, but several interior changes were placed
+by eye from photos and should be checked against it: the two small offices
+and their doors, the three call booths, the Studio/North Meeting Room/Color
+Suite doors, the Edit Suite window, the restroom divider, and the kitchen
+cabinet run. Attach the PDF to the session (it isn't in the repo).
+
 ## How updates get published
 GitHub isn't linked to Claude, so changes come back as a zip. Unzip it and
 upload **every folder in it** (Add file → Upload files), then commit. The

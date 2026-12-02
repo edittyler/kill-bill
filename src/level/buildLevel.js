@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { buildFurniture, buildPlanter, mat } from './furniture.js';
 import { levelColliders } from './colliders.js';
 import { signTexture } from './textures.js';
@@ -149,7 +150,18 @@ function buildRug(r, tex) {
 
 // Half-thickness of the wall a decor item hangs on (nearest wall running the
 // matching direction), so it can sit exactly on the wall's surface.
+// Which way a wall piece faces: N/S/E/W, or any angle via `rot` (degrees,
+// same convention as furniture) for pieces on the diagonal walls.
+function facing(d) {
+  if (d.rot != null) {
+    const ry = (-d.rot * Math.PI) / 180;
+    return { n: [Math.sin(ry), Math.cos(ry)], ry };
+  }
+  return { n: FACE_NORMAL[d.face], ry: FACE_ROT[d.face] };
+}
+
 function wallHalf(walls, d) {
+  if (d.rot != null) return d.wallT ?? 0.2;
   const horiz = d.face === 'N' || d.face === 'S';
   let best = null;
   for (const w of walls) {
@@ -166,7 +178,71 @@ function wallHalf(walls, d) {
   return best ? best.t / 2 : 0.3;
 }
 
+// A real mirror: a live planar reflection with a thin black metal frame, as in
+// the back hall and restroom photos. It skips post-processing passes (the AO
+// normal pass) and never renders inside another mirror's reflection.
+let mirrorBusy = false;
+function buildMirror(d) {
+  const g = new THREE.Group();
+  const geo = d.round ? new THREE.CircleGeometry(d.w / 2, 64) : new THREE.PlaneGeometry(d.w, d.h);
+  const px = 512;
+  const glass = new Reflector(geo, {
+    textureWidth: d.round ? px : Math.round(px * Math.min(1.5, d.w / d.h)),
+    textureHeight: d.round ? px : Math.round(px * Math.min(1.5, d.h / d.w)),
+    color: '#9a9ea2', // overlay tint: a hint of cool silver
+    multisample: 0,
+    clipBias: 0.003,
+  });
+  const update = glass.onBeforeRender;
+  glass.onBeforeRender = function (renderer, scene, camera, ...rest) {
+    if (mirrorBusy || scene.overrideMaterial || !camera.isPerspectiveCamera) return;
+    mirrorBusy = true;
+    try {
+      update.call(this, renderer, scene, camera, ...rest);
+    } finally {
+      mirrorBusy = false;
+    }
+  };
+  glass.userData.keep = true;
+  glass.userData.mirror = true;
+  glass.position.z = 0.03;
+  g.add(glass);
+  const metal = mat('#141414', { metalness: 0.7, roughness: 0.35 });
+  if (d.round) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(d.w / 2 + 0.02, 0.05, 10, 72), metal);
+    ring.position.z = 0.03;
+    g.add(ring);
+  } else {
+    const t = 0.08;
+    for (const [w, h, x, y] of [[d.w + 2 * t, t, 0, d.h / 2 + t / 2], [d.w + 2 * t, t, 0, -d.h / 2 - t / 2], [t, d.h, d.w / 2 + t / 2, 0], [t, d.h, -d.w / 2 - t / 2, 0]]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), metal);
+      bar.position.set(x, y, 0.03);
+      g.add(bar);
+    }
+  }
+  const back = new THREE.Mesh(d.round ? new THREE.CircleGeometry(d.w / 2 + 0.05, 48) : new THREE.PlaneGeometry(d.w + 0.16, d.h + 0.16), mat('#0d0d0d'));
+  back.position.z = -0.02;
+  g.add(back);
+  return g;
+}
+
 function buildDecor(d, tex, walls) {
+  if (d.tex === 'mirror') {
+    const g = buildMirror(d);
+    const { n: [nx, nz], ry } = facing(d);
+    const out = wallHalf(walls, d) + 0.05 + (d.proud || 0);
+    g.position.set(d.x + nx * out, d.base ? d.y + d.h / 2 : d.y, d.z + nz * out);
+    g.rotation.y = ry;
+    return g;
+  }
+  if (d.neon) {
+    const g = buildNeon(d);
+    const { n: [nx, nz], ry } = facing(d);
+    const out = wallHalf(walls, d) + 0.02;
+    g.position.set(d.x + nx * out, d.y, d.z + nz * out);
+    g.rotation.y = ry;
+    return g;
+  }
   const g = new THREE.Group();
   const map = tex[d.tex];
   if (d.frame && !d.flat) {
@@ -189,7 +265,7 @@ function buildDecor(d, tex, walls) {
   );
   pic.position.z = 0;
   g.add(pic);
-  const [nx, nz] = FACE_NORMAL[d.face];
+  const { n: [nx, nz], ry } = facing(d);
   // Layer everything off the actual wall surface so nothing shares a plane:
   // wallpaper (flat) +0.03, art/cutouts/mirrors +0.07, frames sit behind their picture.
   const half = wallHalf(walls, d);
@@ -197,7 +273,107 @@ function buildDecor(d, tex, walls) {
   if (!d.flat && !d.cutout && !d.round) pic.position.z = d.frame ? 0.14 : 0.03;
   const out = off + (d.proud || 0);
   g.position.set(d.x + nx * out, d.base ? d.y + d.h / 2 : d.y, d.z + nz * out);
-  g.rotation.y = FACE_ROT[d.face];
+  g.rotation.y = ry;
+  return g;
+}
+
+// ---- Neon sign -------------------------------------------------------------
+// Single-stroke capital letters on a 1-unit cap height, as polylines
+// (arcs are sampled). Each letter: [width, strokes].
+function arc(cx, cy, rx, ry, a0, a1, n = 14) {
+  const pts = [];
+  for (let k = 0; k <= n; k++) {
+    const a = a0 + ((a1 - a0) * k) / n;
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  return pts;
+}
+const PI = Math.PI;
+const GLYPHS = {
+  D: [0.68, [[[0, 0], [0, 1], [0.2, 1], ...arc(0.2, 0.5, 0.48, 0.5, PI / 2, -PI / 2).slice(1), [0, 0]]]],
+  O: [0.82, [arc(0.41, 0.5, 0.41, 0.5, 0, PI * 2, 28)]],
+  E: [0.52, [[[0.52, 1], [0, 1], [0, 0], [0.52, 0]], [[0, 0.52], [0.42, 0.52]]]],
+  P: [0.55, [[[0, 0], [0, 1], [0.3, 1], ...arc(0.3, 0.75, 0.25, 0.25, PI / 2, -PI / 2, 10).slice(1), [0, 0.5]]]],
+  I: [0, [[[0, 0], [0, 1]]]],
+  C: [0.72, [arc(0.45, 0.5, 0.45, 0.5, PI * 0.27, PI * 1.73, 22)]],
+  S: [0.58, [[...arc(0.29, 0.75, 0.27, 0.25, PI * 0.15, PI * 1.5, 14), ...arc(0.29, 0.25, 0.29, 0.25, PI * 0.5, -PI * 0.85, 14).slice(1)]]],
+  H: [0.62, [[[0, 0], [0, 1]], [[0.62, 0], [0.62, 1]], [[0, 0.5], [0.62, 0.5]]]],
+  T: [0.64, [[[0, 1], [0.64, 1]], [[0.32, 1], [0.32, 0]]]],
+  ' ': [0.32, []],
+};
+
+function neonStrokes(text, cap) {
+  const gap = 0.3;
+  const strokes = [];
+  let x = 0;
+  for (const ch of text) {
+    const [w, ss] = GLYPHS[ch] || GLYPHS[' '];
+    for (const st of ss) strokes.push(st.map(([px, py]) => [(x + px) * cap, py * cap]));
+    x += w + gap;
+  }
+  const width = (x - gap) * cap;
+  return { width, strokes: strokes.map((st) => st.map(([px, py]) => [px - width / 2, py - cap / 2])) };
+}
+
+// Real neon: glowing glass tubes bent into letters on a clear acrylic plate,
+// with a soft red halo on the wall and a red light washing the room.
+function buildNeon(d) {
+  const g = new THREE.Group();
+  const cap = d.cap || 0.5;
+  const { width, strokes } = neonStrokes(d.neon, cap);
+  const glass = new THREE.MeshStandardMaterial({ color: '#ff5a48', emissive: d.color || '#ff2414', emissiveIntensity: 7, roughness: 0.3 });
+  for (const st of strokes) {
+    const path = new THREE.CurvePath();
+    for (let k = 1; k < st.length; k++) {
+      path.add(new THREE.LineCurve3(new THREE.Vector3(st[k - 1][0], st[k - 1][1], 0.09), new THREE.Vector3(st[k][0], st[k][1], 0.09)));
+    }
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(4, st.length * 3), 0.022, 8, false), glass);
+    g.add(tube);
+    // Round caps where the tube ends.
+    for (const [px, py] of [st[0], st[st.length - 1]]) {
+      const capM = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), glass);
+      capM.position.set(px, py, 0.09);
+      g.add(capM);
+    }
+  }
+  // Halo painted on a plane against the wall.
+  const c = document.createElement('canvas');
+  const pw = 1024;
+  const ph = Math.round((pw * (cap + 1.2)) / (width + 1.2));
+  c.width = pw;
+  c.height = ph;
+  const x = c.getContext('2d');
+  const sx = pw / (width + 1.2);
+  x.filter = 'blur(14px)';
+  x.strokeStyle = 'rgba(255,40,24,0.9)';
+  x.lineWidth = 10;
+  x.lineCap = x.lineJoin = 'round';
+  for (const st of strokes) {
+    x.beginPath();
+    st.forEach(([px, py], k) => (k ? x.lineTo : x.moveTo).call(x, pw / 2 + px * sx, ph / 2 - py * sx));
+    x.stroke();
+  }
+  const haloTex = new THREE.CanvasTexture(c);
+  haloTex.colorSpace = THREE.SRGBColorSpace;
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(width + 1.2, cap + 1.2),
+    new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.85 }),
+  );
+  halo.position.z = 0.012;
+  g.add(halo);
+  // Clear acrylic backer with standoffs.
+  const plate = new THREE.Mesh(
+    new THREE.BoxGeometry(width + 0.25, cap + 0.25, 0.02),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, roughness: 0.1, depthWrite: false }),
+  );
+  plate.position.z = 0.06;
+  g.add(plate);
+  for (const [px, py] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 8), mat('#c8c8c8', { metalness: 0.8, roughness: 0.3 }));
+    post.rotation.x = PI / 2;
+    post.position.set(px * (width / 2 + 0.05), py * (cap / 2 + 0.05), 0.03);
+    g.add(post);
+  }
   return g;
 }
 
@@ -280,6 +456,8 @@ function mergeStatic(root) {
     out.add(mesh);
   }
   for (const o of keep) {
+    // Keep its place in the world when it leaves its parent group.
+    o.matrixWorld.decompose(o.position, o.quaternion, o.scale);
     o.removeFromParent();
     out.add(o);
   }
@@ -311,7 +489,15 @@ export function buildLevel(data, tex, opts = {}) {
     return { ...p, soilY: (p.y || 0) + obj.userData.soilY };
   });
 
-  for (const d of data.decor) staticRoot.add(label(buildDecor(d, tex, data.walls), `decor:${d.tex}`));
+  const glows = [];
+  for (const d of data.decor) {
+    staticRoot.add(label(buildDecor(d, tex, data.walls), `decor:${d.tex || 'neon'}`));
+    if (d.neon) {
+      const { n: [nx, nz] } = facing(d);
+      const out = wallHalf(data.walls, d) + 0.9;
+      glows.push([d.x + nx * out, d.y, d.z + nz * out, d.lightColor || '#ff2a1a', d.lightIntensity ?? 5]);
+    }
+  }
 
   ceilingRoot.add(buildCeiling(data.ceiling));
   ceilingRoot.add(buildTrusses(null, data.ceiling));
@@ -328,6 +514,11 @@ export function buildLevel(data, tex, opts = {}) {
 
   for (const [x, y, z] of lights) {
     const l = opts.night ? new THREE.PointLight('#ffd9a0', 18, 26, 1.5) : new THREE.PointLight('#ffe7c2', 26, 30, 1.4);
+    l.position.set(x, y, z);
+    level.add(l);
+  }
+  for (const [x, y, z, color, intensity] of glows) {
+    const l = new THREE.PointLight(color, intensity, 10, 1.6);
     l.position.set(x, y, z);
     level.add(l);
   }

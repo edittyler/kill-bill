@@ -8,6 +8,8 @@ DOOR_TOP, SILL, WTOP = 7.2, 3.2, 8.4
 FN = {'N': (0, -1), 'S': (0, 1), 'E': (1, 0), 'W': (-1, 0)}
 bad = []
 for o in d['decor']:
+    if 'rot' in o:
+        continue  # angled pieces on the diagonal walls are placed by hand
     horiz = o['face'] in 'NS'
     pad = 0 if o.get('flat') else (0.15 if o.get('frame') else 0.0)
     a0, a1 = (o['x'] if horiz else o['z']) - o['w'] / 2 - pad, (o['x'] if horiz else o['z']) + o['w'] / 2 - pad * 0 + pad

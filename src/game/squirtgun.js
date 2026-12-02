@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Easter egg: a kid's squirt gun hidden in a storage-room box, filled with
 // liquid rat poison. Three direct hits finishes Bill.
 
-const m = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, ...opts });
+const m = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...opts });
 const cardboard = m('#b9946a', { roughness: 0.9 });
 const cardboardDark = m('#9c7a52', { roughness: 0.9 });
 
@@ -57,6 +57,35 @@ export function animateEggBox(box, dt) {
   }
 }
 
+// Held tools sit inches from the flashlight, which blew them out to white.
+// Give them a fixed soft-studio look (a matcap) that ignores scene lights,
+// so they read as matte plastic and wood in any lighting.
+let matcapTex = null;
+function matcap() {
+  if (matcapTex) return matcapTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(50, 42, 4, 64, 64, 64);
+  gr.addColorStop(0, '#d9d9d9');
+  gr.addColorStop(0.45, '#a8a8a8');
+  gr.addColorStop(0.85, '#6c6c6c');
+  gr.addColorStop(1, '#4a4a4a');
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 128, 128);
+  matcapTex = new THREE.CanvasTexture(c);
+  matcapTex.colorSpace = THREE.SRGBColorSpace;
+  return matcapTex;
+}
+export function viewModelLook(root, night = false) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const color = o.material.color.clone().multiplyScalar(night ? 0.55 : 0.85);
+    o.material = new THREE.MeshMatcapMaterial({ color, matcap: matcap() });
+    o.castShadow = false;
+  });
+}
+
 // Light green body, yellow tank, orange tip. Points along local -z.
 export function buildSquirtGun() {
   const g = new THREE.Group();
@@ -95,7 +124,7 @@ const dropMat = new THREE.MeshStandardMaterial({ color: '#7dff5a', emissive: '#3
 const dropGeo = new THREE.SphereGeometry(0.045, 6, 4);
 
 export class SquirtGun {
-  constructor(scene, camera) {
+  constructor(scene, camera, night = false) {
     this.scene = scene;
     this.camera = camera;
     this.held = false;
@@ -106,6 +135,7 @@ export class SquirtGun {
     this.kick = 0;
     this.burst = 0;
     this.view = buildSquirtGun();
+    viewModelLook(this.view, night);
     this.view.position.set(0.34, -0.32, -0.75);
     this.view.scale.setScalar(0.55);
     this.view.rotation.y = 0.12;

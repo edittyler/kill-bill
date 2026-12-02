@@ -9,6 +9,7 @@ import { isTouchDevice, setupTouch } from './input/touch.js';
 import { buildNavGrid, cellOf, isFree } from './rat/navGrid.js';
 import { RatAI } from './rat/ratAI.js';
 import { animateRat, buildRat } from './rat/ratModel.js';
+import { DirtSpray } from './game/dirtSpray.js';
 import { Traps, TRAP_NAMES, BAIT_NAMES } from './game/traps.js';
 import { Snacks } from './game/snacks.js';
 import { Clues } from './game/clues.js';
@@ -18,7 +19,7 @@ import { setupFx } from './fx.js';
 import { buildStairwell, groundAt } from './level/stairwell.js';
 import { signTexture } from './level/textures.js';
 import { submitScore, topScores } from './leaderboard.js';
-import { SquirtGun, buildEggBox, buildSquirtGun, animateEggBox, HITS_TO_KILL } from './game/squirtgun.js';
+import { SquirtGun, buildEggBox, buildSquirtGun, animateEggBox, HITS_TO_KILL, viewModelLook } from './game/squirtgun.js';
 
 // URL switches for testing:
 //   ?debug               show position and Bill's state
@@ -91,6 +92,7 @@ const snacks = new Snacks(scene, ratData);
 const clues = new Clues(scene);
 const ratMesh = buildRat();
 scene.add(ratMesh);
+const dirtSpray = new DirtSpray(scene);
 let sfx = null;
 let ratLoop = null;
 
@@ -107,7 +109,7 @@ const eggGun = buildSquirtGun();
 eggGun.position.set(0, 0.18, 0);
 eggGun.rotation.set(0, 0.7, Math.PI / 2);
 eggBox.add(eggGun);
-const gun = new SquirtGun(scene, camera);
+const gun = new SquirtGun(scene, camera, night);
 let eggState = 'closed'; // closed -> open -> taken
 
 // ---- Edit Suite extras: the reel playing on the TV wall, and a gong you can hit ----
@@ -182,6 +184,7 @@ heldMallet.scale.setScalar(0.45);
 heldMallet.position.set(-0.32, -0.05, -0.7);
 heldMallet.rotation.set(0.5, 0, 0.3);
 heldMallet.visible = false;
+viewModelLook(heldMallet, night);
 camera.add(heldMallet);
 let haveMallet = false;
 let gongSwing = 0;
@@ -766,6 +769,11 @@ renderer.setAnimationLoop((now) => {
   const pose =
     ai.state === 'caught' ? (liveCatch ? 'idle' : 'caught') : ai.state === 'act' ? ai.goal.kind : ai.state === 'hide' ? 'idle' : climbing ? 'climb' : 'move';
   animateRat(ratMesh, dt, pose, ai.speedNow, lit);
+  // Dirt flying out of the planter while he digs (only worth drawing nearby).
+  if (pose === 'dig' && ratMesh.visible && ratMesh.userData.kicking && active && distTo(ai.pos.x, ai.pos.z) < 60) {
+    dirtSpray.kick(dt, ai.pos, ai.heading, ai.goal.planter);
+  }
+  dirtSpray.update(dt, time);
 
   // Bill's sounds
   if (sfx && ratLoop) {

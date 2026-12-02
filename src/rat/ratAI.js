@@ -14,7 +14,7 @@ export const TUNING = {
   hideHome: [12, 22],
   hideGap: [8, 16],
   hideVisible: [6, 12],
-  dig: 4.5,
+  dig: 7,
   eat: 5,
   senseStill: 6,
   senseWalk: 12,

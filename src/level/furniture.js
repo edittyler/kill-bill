@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Simple low-poly furniture built from primitives. Each builder returns a
 // Group in local space: origin on the floor at the item's centre, width along
@@ -35,6 +36,66 @@ function sphere(g, r, color, x, y, z, sx = 1, sy = 1, sz = 1, seg = 12) {
   return m;
 }
 
+// A round tube between two points (local space of g).
+const _up = new THREE.Vector3(0, 1, 0);
+function tubeTo(g, a, b, r, material, seg = 8) {
+  const A = new THREE.Vector3(...a);
+  const Bv = new THREE.Vector3(...b);
+  const dir = Bv.clone().sub(A);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), seg), typeof material === 'string' ? mat(material) : material);
+  m.position.copy(A).add(Bv).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(_up, dir.normalize());
+  g.add(m);
+  return m;
+}
+
+// Board finish: glued wood strips with grain for wood boards, otherwise the
+// board colour with a thin wood stringer down the middle. Mapped in feet
+// across the board (u) and along it (v).
+const boardTextures = new Map();
+function boardTexture(f) {
+  const key = `${f.wood ? 'wood' : f.c || '#1b1b1d'}`;
+  if (boardTextures.has(key)) return boardTextures.get(key).clone();
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 1024;
+  const x = c.getContext('2d');
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (f.wood) {
+    const woods = ['#b98a55', '#a87447', '#c49a64', '#9a6a3e', '#b07d4c', '#c8a06c', '#8f5f37'];
+    const strips = 11;
+    const sw = c.width / strips;
+    for (let i = 0; i < strips; i++) {
+      x.fillStyle = i === (strips - 1) / 2 ? '#6b4426' : woods[Math.floor(rnd() * woods.length)];
+      x.fillRect(i * sw, 0, sw, c.height);
+      // Grain: long, slightly wavy lines.
+      for (let k = 0; k < 9; k++) {
+        const gx = i * sw + rnd() * sw;
+        x.strokeStyle = `rgba(60,35,15,${0.08 + rnd() * 0.14})`;
+        x.lineWidth = 0.6 + rnd() * 1.2;
+        x.beginPath();
+        x.moveTo(gx, 0);
+        for (let y = 0; y <= c.height; y += 64) x.lineTo(gx + Math.sin(y / 90 + k) * 1.6, y);
+        x.stroke();
+      }
+      x.fillStyle = 'rgba(50,28,12,0.55)';
+      x.fillRect(i * sw, 0, 1.2, c.height);
+    }
+  } else {
+    x.fillStyle = f.c || '#1b1b1d';
+    x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#b48a5a';
+    x.fillRect(c.width / 2 - 2, 0, 4, c.height);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  boardTextures.set(key, t);
+  return t.clone();
+}
+
 const B = {
   box(f) {
     const g = new THREE.Group();
@@ -57,9 +118,16 @@ const B = {
     }
     if (f.style === 'frame') {
       box(g, f.w, 0.12, f.d, f.c, 0, h - 0.12, 0, { roughness: 0.5 });
-      box(g, f.w * 0.75, 0.01, f.d * 0.55, '#1a1a1a', 0, h + 0.02, 0.1);
+      // Desk mats: one per seat (a shared desk seats people on both sides).
+      if (f.shared) for (const sz of [-1, 1]) box(g, f.w * 0.55, 0.01, f.d * 0.3, '#1a1a1a', 0, h + 0.005, sz * f.d * 0.27);
+      else box(g, f.w * 0.75, 0.01, f.d * 0.55, '#1a1a1a', 0, h + 0.005, 0.1);
+      // Open black steel end frames: two legs, a foot bar and a top rail.
+      const steel = { metalness: 0.5, roughness: 0.4 };
       for (const sx of [-1, 1]) {
-        box(g, 0.1, h - 0.12, f.d - 0.1, '#151515', sx * (f.w / 2 - 0.1), 0, 0, { metalness: 0.5, roughness: 0.4 });
+        const x = sx * (f.w / 2 - 0.12);
+        for (const sz of [-1, 1]) box(g, 0.1, h - 0.12, 0.1, '#151515', x, 0, sz * (f.d / 2 - 0.12), steel);
+        box(g, 0.1, 0.1, f.d - 0.24, '#151515', x, 0, 0, steel);
+        box(g, 0.1, 0.1, f.d - 0.24, '#151515', x, h - 0.22, 0, steel);
       }
       box(g, 1.4, h - 0.6, f.d * 0.8, '#ecebe7', f.w / 2 - 1.0, 0.1, 0); // drawer unit
       return g;
@@ -312,22 +380,28 @@ const B = {
     return g;
   },
 
+  // Wood bookcase. Back, shelves and top sit between the side panels and
+  // the books stand clear of the back, so no two faces share a plane.
   bookshelf(f) {
     const g = new THREE.Group();
     const c = '#7a4a2a';
-    box(g, f.w, f.h, 0.1, c, 0, 0, -f.d / 2 + 0.05);
-    box(g, 0.12, f.h, f.d, c, -f.w / 2 + 0.06);
-    box(g, 0.12, f.h, f.d, c, f.w / 2 - 0.06);
+    const side = 0.12;
+    const inW = f.w - 2 * side;
+    box(g, inW, f.h - 0.02, 0.06, c, 0, 0.01, -f.d / 2 + 0.03);
+    box(g, side, f.h, f.d, c, -f.w / 2 + side / 2);
+    box(g, side, f.h, f.d, c, f.w / 2 - side / 2);
+    box(g, inW, 0.1, f.d - 0.07, c, 0, f.h - 0.1, 0.035);
     const colors = ['#b23a2c', '#2f5d7c', '#e2b23a', '#3a7a4a', '#ece6d6', '#222'];
+    const bookD = Math.min(f.d * 0.7, f.d - 0.25);
     let n = 0;
     for (let s = 0; s < 4; s++) {
       const y = s * (f.h / 4);
-      box(g, f.w, 0.1, f.d, c, 0, y, 0);
+      box(g, inW, 0.1, f.d - 0.07, c, 0, y, 0.035);
       let x = -f.w / 2 + 0.3;
       while (x < f.w / 2 - 0.5) {
         const bw = 0.15 + ((n * 37) % 10) / 50;
-        const bh = 0.8 + ((n * 13) % 7) / 20;
-        box(g, bw, bh, f.d * 0.7, colors[n % colors.length], x + bw / 2, y + 0.1, 0);
+        const bh = Math.min(0.8 + ((n * 13) % 7) / 20, f.h / 4 - 0.2);
+        box(g, bw, bh, bookD - ((n * 7) % 3) * 0.03, colors[n % colors.length], x + bw / 2, y + 0.105, 0.06);
         x += bw + 0.02;
         n++;
         if (n % 9 === 0) x += 0.6;
@@ -437,21 +511,163 @@ const B = {
   },
 
   // Reclaimed-wood monkey sculpture on a wooden base.
+  // Reclaimed-wood monkey sculpture (Studio photos): a slatted barrel head
+  // with a stave muzzle and pale plywood face, round plywood ears with a
+  // carved spiral, a louvered rib-cage torso with a gray-blue painted
+  // panel, long stick limbs with slat fingers and toes, a bent-wood tail and
+  // a plank base. Front faces +z; built about 5.3 ft tall.
   monkey() {
     const g = new THREE.Group();
-    const w1 = '#8a6440';
-    const w2 = '#6f8296';
-    box(g, 2.0, 0.2, 1.7, '#6b4a2e');
-    for (const sx of [-1, 1]) box(g, 0.2, 2.0, 0.22, w1, sx * 0.3, 0.2, 0);
-    box(g, 1.2, 1.4, 0.9, w2, 0, 2.1, 0);
-    box(g, 1.3, 0.4, 1.0, w1, 0, 3.2, 0.05);
-    box(g, 1.3, 1.0, 1.1, '#c9b089', 0, 3.6, 0.15);
+    const woods = ['#8a6440', '#a47a50', '#6b4a2e', '#9c7650', '#7a5636', '#b48a5e', '#5f432c'];
+    let k = 0;
+    const wood = () => mat(woods[k++ % woods.length], { roughness: 0.85 });
+    const ply = mat('#d9c29b', { roughness: 0.8 });
+    const plyDark = mat('#b08a5e', { roughness: 0.8 });
+    const blue = mat('#6f808c', { roughness: 0.8 });
+    const up = new THREE.Vector3(0, 1, 0);
+    // A square wooden stick between two points.
+    const stick = (a, b, w, m = wood()) => {
+      const A = new THREE.Vector3(...a);
+      const Bv = new THREE.Vector3(...b);
+      const dir = Bv.clone().sub(A);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, dir.length(), w * 0.8), m);
+      mesh.position.copy(A).add(Bv).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(up, dir.normalize());
+      g.add(mesh);
+      return mesh;
+    };
+    // Slat fingers or toes fanning out from a palm.
+    const digits = (x, y, z, dirx, dirz, len, down, n = 4) => {
+      for (let i = 0; i < n; i++) {
+        const spread = (i - (n - 1) / 2) * 0.09;
+        const ex = x + dirx * len - dirz * spread * 1.3;
+        const ez = z + dirz * len + dirx * spread * 1.3;
+        stick([x - dirz * spread, y, z + dirx * spread], [ex, y - down, ez], 0.06);
+      }
+    };
+
+    // Plank base.
+    const planks = 5;
+    for (let i = 0; i < planks; i++) {
+      const pw = 2.2 / planks;
+      box(g, pw - 0.02, 0.16 + (i % 2) * 0.02, 1.75, woods[(i * 3) % woods.length], -1.1 + pw * (i + 0.5), 0, 0, { roughness: 0.9 });
+    }
+    for (const z of [-0.7, 0.7]) box(g, 2.25, 0.08, 0.14, '#4f3a26', 0, 0.12, z);
+    const top = 0.2;
+
+    // Feet: flat palms on the base with long slat toes.
+    const hip = 2.75;
     for (const sx of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), mat(w1));
-      ear.rotation.x = Math.PI / 2;
-      ear.position.set(sx * 0.8, 4.1, 0);
-      g.add(ear);
-      box(g, 0.18, 1.5, 0.18, w1, sx * 0.75, 1.9, 0.1);
+      const fx = sx * 0.42;
+      box(g, 0.32, 0.06, 0.38, woods[2], fx, top, 0.2);
+      digits(fx, top + 0.04, 0.38, sx * 0.25, 0.95, 0.42, 0.02, 4);
+      // Legs: thigh and shin, knees slightly out.
+      const knee = [sx * 0.4, 1.45, 0.12];
+      stick([sx * 0.2, hip, -0.05], knee, 0.13);
+      stick(knee, [fx, top + 0.06, 0.15], 0.12);
+    }
+
+    // Torso: louvered horizontal slats around a dark core, widest at the chest.
+    box(g, 0.75, 1.45, 0.55, '#3b2c20', 0, hip - 0.05, -0.02);
+    const rows = 14;
+    for (let i = 0; i < rows; i++) {
+      const t = i / (rows - 1);
+      const y = hip + t * 1.4;
+      const w = 0.62 + Math.sin(Math.PI * (0.25 + 0.6 * t)) * 0.34;
+      const d = 0.5 + Math.sin(Math.PI * (0.2 + 0.6 * t)) * 0.3;
+      const tilt = 0.18;
+      const front = box(g, w, 0.075, 0.05, woods[(i * 2) % woods.length], 0, y, d / 2);
+      front.rotation.x = -tilt;
+      for (const sx of [-1, 1]) {
+        const side = box(g, 0.05, 0.075, d, woods[(i * 5 + (sx > 0 ? 1 : 3)) % woods.length], (sx * w) / 2, y, 0);
+        side.rotation.z = sx * tilt * 0.6;
+      }
+      box(g, w * 0.92, 0.075, 0.05, woods[(i * 3 + 1) % woods.length], 0, y, -d / 2);
+    }
+    // Gray-blue painted panel across the upper chest and shoulder.
+    const panel = box(g, 0.5, 0.75, 0.04, blue, -0.2, hip + 0.75, 0.43);
+    panel.rotation.y = -0.25;
+    box(g, 0.04, 0.6, 0.45, blue, -0.5, hip + 0.85, 0.05);
+    // Shoulder yoke.
+    box(g, 1.05, 0.12, 0.6, woods[0], 0, hip + 1.42, 0);
+
+    // Arms: long sticks hanging forward, hands with slat fingers.
+    const sh = hip + 1.35;
+    for (const sx of [-1, 1]) {
+      const elbow = [sx * 0.62, sh - 0.75, 0.25];
+      const wrist = sx > 0 ? [sx * 0.55, sh - 1.5, 0.55] : [sx * 0.62, sh - 1.55, 0.35];
+      stick([sx * 0.5, sh, 0], elbow, 0.11);
+      stick(elbow, wrist, 0.1);
+      const palm = box(g, 0.08, 0.26, 0.2, woods[4], wrist[0], wrist[1] - 0.22, wrist[2]);
+      palm.rotation.x = 0.2;
+      digits(wrist[0], wrist[1] - 0.2, wrist[2] + 0.05, 0, 1, 0.26, 0.28, 4);
+    }
+
+    // Tail: a bent-wood curl rising off the hip to one side.
+    const tailPts = [[-0.3, hip + 0.1, -0.3], [-0.75, hip - 0.1, -0.35], [-1.12, hip + 0.25, -0.35], [-1.08, hip + 0.75, -0.3], [-0.82, hip + 0.88, -0.28], [-0.7, hip + 0.68, -0.28]];
+    const tail = new THREE.CatmullRomCurve3(tailPts.map((p) => new THREE.Vector3(...p)));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(tail, 40, 0.05, 6), plyDark));
+
+    // Head, turned a little toward the room.
+    const head = new THREE.Group();
+    head.position.set(0.05, hip + 2.05, 0.12);
+    head.rotation.y = 0.3;
+    head.scale.setScalar(1.2); // the head is oversized on the real sculpture
+    g.add(head);
+    // A drum of staves (axis along x) with plywood end caps.
+    const drum = (r, len, n, cx, cy, cz, axis, capMat) => {
+      const d = new THREE.Group();
+      d.position.set(cx, cy, cz);
+      if (axis === 'z') d.rotation.y = Math.PI / 2;
+      head.add(d);
+      const sw = ((2 * Math.PI * r) / n) * 0.92;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.BoxGeometry(len * (0.96 + ((i * 7) % 5) * 0.012), 0.05, sw), wood());
+        st.position.set(0, Math.cos(a) * r, Math.sin(a) * r);
+        st.rotation.x = a;
+        d.add(st);
+      }
+      for (const sx of [-1, 1]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.02, r - 0.02, 0.04, 24), capMat);
+        c.rotation.z = Math.PI / 2;
+        c.position.x = (sx * len) / 2;
+        d.add(c);
+      }
+      return d;
+    };
+    drum(0.48, 1.25, 18, 0, 0.08, -0.12, 'x', plyDark); // cranium
+    drum(0.36, 0.75, 14, 0.02, -0.38, 0.38, 'z', ply); // muzzle, pale face forward
+    // Pale plywood face plate over the brow and a heavy brow band.
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 28), ply);
+    face.rotation.x = Math.PI / 2;
+    face.scale.set(1, 1, 0.75);
+    face.position.set(0, 0.0, 0.36);
+    head.add(face);
+    box(head, 1.05, 0.12, 0.16, woods[0], 0, 0.22, 0.38).rotation.x = -0.25;
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mat('#2a1d12', { roughness: 0.5 }));
+      eye.position.set(sx * 0.2, 0.08, 0.4);
+      eye.scale.z = 0.5;
+      head.add(eye);
+      // Ears: round plywood discs with a dark rim and a carved spiral.
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.72, 0.02, -0.05);
+      ear.rotation.y = sx * 0.35;
+      head.add(ear);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 28), plyDark);
+      disc.rotation.z = Math.PI / 2;
+      ear.add(disc);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 6, 32), mat('#4a3a2e'));
+      rim.rotation.y = Math.PI / 2;
+      ear.add(rim);
+      const spiral = [];
+      for (let i = 0; i <= 30; i++) {
+        const a = i * 0.42;
+        const r = 0.04 + i * 0.008;
+        spiral.push(new THREE.Vector3(sx * 0.035, Math.sin(a) * r, Math.cos(a) * r));
+      }
+      ear.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral), 40, 0.018, 5), mat('#5a4330')));
     }
     return g;
   },
@@ -509,23 +725,168 @@ const B = {
     return g;
   },
 
-  // Black electric moto-style bike (back hall).
+  // Black electric moto-style bike from the back hall photos: fat knobby
+  // tires on spoked rims, a long bench seat over a battery box, inverted
+  // fork, twin rear coil shocks, pedals and a round headlight. Front is +x.
   motorcycle() {
     const g = new THREE.Group();
-    for (const x of [-1.35, 1.35]) {
-      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.2, 10, 24), mat('#141414', { roughness: 0.9 }));
-      tire.position.set(x, 0.95, 0);
-      g.add(tire);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 12), mat('#888', { metalness: 0.7 }));
+    const black = mat('#161616', { roughness: 0.55, metalness: 0.3 });
+    const satin = mat('#2a2a2c', { roughness: 0.4, metalness: 0.6 });
+    const steel = mat('#9a9ea3', { roughness: 0.3, metalness: 0.9 });
+    const rubber = mat('#121212', { roughness: 0.95 });
+    const R = 0.98; // outer tire radius (20 x 4 in. tires)
+    const front = [1.38, R];
+    const rear = [-1.38, R];
+    const wheel = ([x, y], disc) => {
+      const w = new THREE.Group();
+      w.position.set(x, y, 0);
+      g.add(w);
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(R - 0.17, 0.17, 14, 48), rubber);
+      tire.scale.z = 1.15;
+      w.add(tire);
+      // Knobby tread: two staggered rows of blocks around the tire.
+      const knob = new THREE.BoxGeometry(0.1, 0.07, 0.11);
+      for (let k = 0; k < 36; k++) {
+        const a = (k / 36) * Math.PI * 2;
+        for (const side of [-1, 1]) {
+          const m = new THREE.Mesh(knob, rubber);
+          const aa = a + (side > 0 ? Math.PI / 36 : 0);
+          m.position.set(Math.cos(aa) * (R - 0.01), Math.sin(aa) * (R - 0.01), side * 0.09);
+          m.rotation.z = aa + Math.PI / 2;
+          w.add(m);
+        }
+      }
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 0.33, 0.035, 8, 48), black);
+      rim.scale.z = 3.5;
+      w.add(rim);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 16), satin);
       hub.rotation.x = Math.PI / 2;
-      hub.position.set(x, 0.95, 0);
-      g.add(hub);
+      w.add(hub);
+      // Laced spokes, alternating sides of the hub.
+      for (let k = 0; k < 28; k++) {
+        const a = (k / 28) * Math.PI * 2;
+        const side = k % 2 ? 1 : -1;
+        tubeTo(w, [0, 0, side * 0.14], [Math.cos(a + 0.25 * side) * (R - 0.36), Math.sin(a + 0.25 * side) * (R - 0.36), side * 0.03], 0.008, steel, 4);
+      }
+      if (disc) {
+        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.015, 32), steel);
+        rotor.rotation.x = Math.PI / 2;
+        rotor.position.z = -0.2;
+        w.add(rotor);
+        box(w, 0.16, 0.12, 0.06, '#1c1c1c', 0.22, 0.1, -0.24);
+      }
+      // Axle nuts.
+      for (const z of [-0.2, 0.2]) {
+        const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 6), steel);
+        nut.rotation.x = Math.PI / 2;
+        nut.position.z = z;
+        w.add(nut);
+      }
+    };
+    wheel(front, true);
+    wheel(rear, true);
+
+    // Steering head and inverted fork (thick upper legs, thin lowers).
+    const head = [0.98, 2.62];
+    const crown = [1.06, 2.35];
+    for (const z of [-0.22, 0.22]) {
+      tubeTo(g, [front[0], front[1], z], [front[0] - 0.11, front[1] + 0.7, z], 0.035, steel);
+      tubeTo(g, [front[0] - 0.11, front[1] + 0.7, z], [head[0] + 0.03, head[1] + 0.1, z], 0.06, black);
     }
-    box(g, 2.0, 0.8, 0.5, '#1c1c1c', -0.1, 1.1, 0);
-    box(g, 1.5, 0.25, 0.6, '#2a2018', -0.4, 1.95, 0);
-    const fork = box(g, 0.12, 1.8, 0.12, '#222', 1.2, 0.95, 0);
-    fork.rotation.z = 0.35;
-    box(g, 0.12, 0.12, 1.6, '#111', 0.95, 2.65, 0);
+    box(g, 0.2, 0.08, 0.6, '#1c1c1c', crown[0] - 0.02, crown[1], 0);
+    box(g, 0.2, 0.08, 0.6, '#1c1c1c', head[0] + 0.02, head[1] + 0.05, 0);
+    tubeTo(g, [head[0] + 0.07, head[1] - 0.25, 0], [head[0] - 0.02, head[1] + 0.2, 0], 0.07, black);
+    // Moto handlebar on risers, with grips and levers.
+    const barY = head[1] + 0.48;
+    for (const z of [-0.12, 0.12]) tubeTo(g, [head[0], head[1] + 0.15, z], [head[0] - 0.05, barY, z], 0.03, satin);
+    const bar = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(head[0] - 0.25, barY + 0.08, -1.0),
+      new THREE.Vector3(head[0] - 0.08, barY, -0.55),
+      new THREE.Vector3(head[0] - 0.05, barY, 0),
+      new THREE.Vector3(head[0] - 0.08, barY, 0.55),
+      new THREE.Vector3(head[0] - 0.25, barY + 0.08, 1.0),
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(bar, 24, 0.028, 8), satin));
+    for (const z of [-1, 1]) {
+      tubeTo(g, [head[0] - 0.24, barY + 0.08, z * 0.98], [head[0] - 0.28, barY + 0.09, z * 0.66], 0.045, rubber, 10);
+      tubeTo(g, [head[0] - 0.12, barY + 0.03, z * 0.62], [head[0] + 0.05, barY - 0.02, z * 0.95], 0.012, steel, 4);
+    }
+    // Round headlight with a glowing lens, on a small bracket.
+    const lampGeo = new THREE.CylinderGeometry(0.21, 0.17, 0.2, 24);
+    const lamp = new THREE.Mesh(lampGeo, black);
+    lamp.rotation.z = Math.PI / 2;
+    lamp.position.set(head[0] + 0.24, head[1] - 0.05, 0);
+    g.add(lamp);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.18, 24), mat('#f3f1e6', { emissive: '#fff6d8', emissiveIntensity: 0.35, roughness: 0.1 }));
+    lens.rotation.y = Math.PI / 2;
+    lens.position.set(head[0] + 0.345, head[1] - 0.05, 0);
+    g.add(lens);
+
+    // Frame: top tube under the seat and a down tube to the cradle.
+    const seatBack = [-1.05, 2.42];
+    const pivot = [-0.12, 1.12];
+    const bb = [0.05, 0.95];
+    for (const z of [-0.1, 0.1]) {
+      tubeTo(g, [head[0], head[1] - 0.05, z * 0.5], [-0.3, 2.3, z], 0.055, black);
+      tubeTo(g, [-0.3, 2.3, z], [seatBack[0], seatBack[1], z * 1.2], 0.045, black);
+      tubeTo(g, [head[0] + 0.02, head[1] - 0.28, z * 0.5], [0.35, 1.0, z], 0.055, black);
+      tubeTo(g, [0.35, 1.0, z], [pivot[0], pivot[1], z * 1.4], 0.05, black);
+      tubeTo(g, [pivot[0], pivot[1], z * 1.4], [-0.3, 2.3, z], 0.05, black);
+    }
+    // Battery box between the tubes.
+    const battery = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.72, 0.36, 3, 0.06), satin);
+    battery.position.set(0.32, 1.72, 0);
+    battery.rotation.z = -0.32;
+    g.add(battery);
+    box(g, 0.5, 0.04, 0.37, '#3a3a3c', 0.32, 1.9, 0).rotation.z = -0.32;
+    // Long bench seat.
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(1.45, 0.24, 0.52, 4, 0.1), mat('#1d1a17', { roughness: 0.8 }));
+    seat.position.set(-0.45, 2.52, 0);
+    seat.rotation.z = 0.04;
+    g.add(seat);
+    box(g, 1.3, 0.05, 0.42, '#0e0e0e', -0.45, 2.36, 0);
+    // Tail light.
+    box(g, 0.08, 0.08, 0.22, '#5a0d0d', seatBack[0] - 0.12, seatBack[1] - 0.06, 0, { emissive: '#ff2a1a', emissiveIntensity: 0.4 });
+
+    // Swingarm and twin coil-over shocks.
+    for (const z of [-0.24, 0.24]) {
+      tubeTo(g, [pivot[0], pivot[1], z * 0.6], [rear[0], rear[1], z], 0.045, black);
+      const lo = [rear[0] + 0.28, rear[1] + 0.12, z];
+      const hi = [seatBack[0] + 0.25, seatBack[1] - 0.1, z * 0.75];
+      tubeTo(g, lo, hi, 0.03, steel);
+      const dir = new THREE.Vector3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+      const len = dir.length();
+      dir.normalize();
+      const pts = [];
+      for (let k = 0; k <= 80; k++) {
+        const t = k / 80;
+        const a = t * Math.PI * 2 * 8;
+        pts.push(new THREE.Vector3(Math.cos(a) * 0.075, 0.15 * len + t * 0.6 * len, Math.sin(a) * 0.075));
+      }
+      const spring = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.014, 5), mat('#c4c6c8', { metalness: 0.85, roughness: 0.3 }));
+      spring.position.set(...lo);
+      spring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      g.add(spring);
+    }
+    // Motor, crank, chainring, pedals and chain.
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.3, 24), satin);
+    motor.rotation.x = Math.PI / 2;
+    motor.position.set(-0.05, 1.18, 0);
+    g.add(motor);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.02, 32), steel);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(bb[0], bb[1], -0.2);
+    g.add(ring);
+    for (const [s, z] of [[1, -0.24], [-1, 0.24]]) {
+      const end = [bb[0] + s * 0.18, bb[1] - s * 0.48, z * 1.4];
+      tubeTo(g, [bb[0], bb[1], z], end, 0.03, satin);
+      box(g, 0.3, 0.05, 0.2, '#111', end[0], end[1] - 0.025, end[2] + (z > 0 ? 0.08 : -0.08));
+    }
+    for (const dy of [0.27, -0.27]) tubeTo(g, [bb[0], bb[1] + dy, -0.2], [rear[0], rear[1] + dy * 0.45, -0.2], 0.012, mat('#3a3a3a', { metalness: 0.7 }), 4);
+    // Kickstand, out to the left and touching the floor.
+    tubeTo(g, [-0.2, 1.0, 0.18], [-0.55, 0.02, 0.62], 0.03, black);
+    // Built at real size; scaled to fit the back hall beside the restroom door.
+    g.scale.setScalar(0.75);
     return g;
   },
 
@@ -670,14 +1031,45 @@ const B = {
     return g;
   },
 
-  // Black surfboard leaning against the wall.
+  // Surfboard standing on its tail and leaning back against the wall: a real
+  // outline (pointed nose, squash tail) with rounded rails, a varnished
+  // finish and a stringer. Wood boards get glued wood strips (back hall photo).
   surfboard(f) {
     const g = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat(f.c || '#1b1b1d', { roughness: 0.5 }));
-    board.scale.set(f.w / 2, f.h / 2, 0.12);
-    board.position.set(0, f.h / 2, 0);
-    board.rotation.x = -0.12;
-    g.add(board);
+    const L = f.h;
+    const W = f.w;
+    const T = 0.07; // core thickness; bevels round the rails
+    const shape = new THREE.Shape();
+    const N = 48;
+    const hw = (t) => (W / 2) * Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * t)), 0.6);
+    shape.moveTo(0, 0);
+    for (let k = 0; k <= N; k++) shape.lineTo(hw(k / N), (k / N) * L);
+    for (let k = N - 1; k >= 0; k--) shape.lineTo(-hw(k / N), (k / N) * L);
+    shape.lineTo(0, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.045, bevelSegments: 5, curveSegments: 4 });
+    geo.translate(0, 0, -T / 2);
+    const finish = new THREE.MeshPhysicalMaterial({ map: boardTexture(f), roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    finish.map.repeat.set(1 / W, 1 / L);
+    finish.map.offset.set(0.5, 0);
+    const board = new THREE.Mesh(geo, finish);
+    // Lean so the nose rests on the wall behind and the tail sits on the floor.
+    const pivot = new THREE.Group();
+    const d = f.d || 0.5;
+    pivot.position.set(0, 0.02, d / 2 - 0.05);
+    pivot.rotation.x = -Math.asin(Math.min(0.2, Math.max(0.03, (d - 0.15 - T) / L)));
+    pivot.add(board);
+    // Fin on the back near the tail.
+    const fin = new THREE.Shape();
+    fin.moveTo(0, 0);
+    fin.quadraticCurveTo(0.12, 0.05, 0.34, 0);
+    fin.lineTo(0.02, -0.42);
+    fin.quadraticCurveTo(-0.02, -0.2, 0, 0);
+    const finMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(fin, { depth: 0.02, bevelEnabled: false }), mat('#1a1a1a', { roughness: 0.4 }));
+    finMesh.rotation.y = Math.PI / 2;
+    finMesh.rotation.x = Math.PI / 2;
+    finMesh.position.set(0.01, 0.35, -T / 2 - 0.05);
+    pivot.add(finMesh);
+    g.add(pivot);
     return g;
   },
 
@@ -898,7 +1290,7 @@ export function footprint(f) {
     case 'tvwall':
       return null;
     case 'monkey':
-      return [2.0, 1.7];
+      return [2.2, 1.75];
     case 'speaker':
       return [0.9, 0.9];
     case 'amp':

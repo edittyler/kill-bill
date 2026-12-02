@@ -111,11 +111,28 @@ export function animateRat(rat, dt, state, speed, lit) {
   } else {
     legs.forEach((l) => (l.rotation.z = 0));
   }
+  u.kicking = false;
   if (state === 'dig') {
-    body.rotation.z = -0.35;
-    head.rotation.z = -0.2 + Math.sin(t * 22) * 0.18;
-    legs[0].rotation.z = Math.sin(t * 24) * 1.2;
-    legs[1].rotation.z = Math.sin(t * 24 + Math.PI) * 1.2;
+    // Digs like a dog, in bursts: nose down, rump up, front paws scraping
+    // fast and alternately, hind legs braced, tail up.
+    const phase = t % 1.5;
+    const busy = phase < 1.1;
+    u.kicking = busy;
+    const f = 27;
+    body.rotation.z = busy ? -0.5 : -0.25;
+    body.position.y = busy ? 0.06 + Math.abs(Math.sin(t * f)) * 0.02 : 0.02;
+    body.position.x = busy ? Math.sin(t * f) * 0.02 : 0;
+    head.rotation.z = busy ? -0.3 + Math.sin(t * f * 0.5) * 0.08 : 0.1 + Math.sin(t * 3) * 0.05;
+    if (!busy) head.rotation.y = Math.sin(t * 2.2) * 0.4; // a quick look around
+    legs[0].rotation.z = busy ? Math.sin(t * f) * 1.5 : 0.2;
+    legs[1].rotation.z = busy ? Math.sin(t * f + Math.PI) * 1.5 : 0.2;
+    legs[2].rotation.z = busy ? -0.45 + Math.sin(t * f) * 0.12 : -0.1;
+    legs[3].rotation.z = busy ? -0.45 - Math.sin(t * f) * 0.12 : -0.1;
+    tail.forEach((s, i) => {
+      s.rotation.y = Math.sin(t * 6 - i * 0.6) * 0.25;
+      s.rotation.z = busy ? 0.18 - i * 0.03 : 0.02;
+    });
+    return;
   } else if (state === 'eat') {
     body.rotation.z = 0.25;
     head.rotation.z = Math.sin(t * 14) * 0.12;

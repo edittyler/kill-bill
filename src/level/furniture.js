@@ -499,6 +499,45 @@ const B = {
     return g;
   },
 
+  // Black electric moto-style bike (back hall).
+  motorcycle() {
+    const g = new THREE.Group();
+    for (const x of [-1.35, 1.35]) {
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.2, 10, 24), mat('#141414', { roughness: 0.9 }));
+      tire.position.set(x, 0.95, 0);
+      g.add(tire);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 12), mat('#888', { metalness: 0.7 }));
+      hub.rotation.x = Math.PI / 2;
+      hub.position.set(x, 0.95, 0);
+      g.add(hub);
+    }
+    box(g, 2.0, 0.8, 0.5, '#1c1c1c', -0.1, 1.1, 0);
+    box(g, 1.5, 0.25, 0.6, '#2a2018', -0.4, 1.95, 0);
+    const fork = box(g, 0.12, 1.8, 0.12, '#222', 1.2, 0.95, 0);
+    fork.rotation.z = 0.35;
+    box(g, 0.12, 0.12, 1.6, '#111', 0.95, 2.65, 0);
+    return g;
+  },
+
+  bicycle(f) {
+    const g = new THREE.Group();
+    const c = f.c || '#151515';
+    for (const x of [-1.5, 1.5]) {
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.06, 6, 28), mat('#111'));
+      tire.position.set(x, 1.2, 0);
+      g.add(tire);
+    }
+    const bar = (x1, y1, x2, y2) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const m = box(g, len, 0.08, 0.08, c, (x1 + x2) / 2, (y1 + y2) / 2 - 0.04, 0);
+      m.rotation.z = Math.atan2(y2 - y1, x2 - x1);
+    };
+    bar(-1.7, 1.2, 0, 1.2); bar(0, 1.2, 1.4, 2.6); bar(-0.6, 2.7, 1.4, 2.6); bar(-1.7, 1.2, -0.6, 2.7); bar(0, 1.2, -0.6, 2.7); bar(1.7, 1.2, 1.4, 2.6);
+    box(g, 0.6, 0.1, 0.25, '#111', -0.7, 2.85, 0);
+    box(g, 0.08, 0.08, 1.4, '#111', 1.4, 2.7, 0);
+    return g;
+  },
+
   toilet() {
     const g = new THREE.Group();
     const white = '#f4f4f2';
@@ -553,7 +592,7 @@ const B = {
   // Black surfboard leaning against the wall.
   surfboard(f) {
     const g = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat('#1b1b1d', { roughness: 0.5 }));
+    const board = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat(f.c || '#1b1b1d', { roughness: 0.5 }));
     board.scale.set(f.w / 2, f.h / 2, 0.12);
     board.position.set(0, f.h / 2, 0);
     board.rotation.x = -0.12;
@@ -754,6 +793,10 @@ export function footprint(f) {
       return [1.0, 1.0];
     case 'directorchair':
       return [1.7, 1.5];
+    case 'motorcycle':
+      return [3.0, 0.6];
+    case 'bicycle':
+      return [4.6, 0.5];
     case 'toilet':
       return [1.2, 1.6];
     case 'vanity':

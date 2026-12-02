@@ -401,9 +401,10 @@ const IMAGE_DECOR = [
   ...['goat', 'publics', 'smallbw', 'whitemtn', 'madeback', 'cat', 'goldframe', 'plaque1', 'plaque2', 'woman', 'face', 'tvleft', 'tvright'].map((n) => [`m-${n}`, `meeting/${n}.jpg`]),
   ['m-figure1', 'meeting/figure1.png'],
   // West wing and small-office art, straightened from the office photos.
-  ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong'].map((n) => [n, `west/${n}.jpg`]),
+  ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong', 'palm-print', 'corkboard'].map((n) => [n, `west/${n}.jpg`]),
   ['moose', 'west/moose.png'],
-  ...['cluster-left', 'cluster-mid', 'cluster-right'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
+  ['castle', 'west/castle.png'],
+  ...['cluster-left', 'cluster-mid', 'cluster-right', 'cluster-hall'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
   ['m-figure2', 'meeting/figure2.png'],
 ];
 

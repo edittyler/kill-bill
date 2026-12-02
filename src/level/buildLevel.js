@@ -70,7 +70,11 @@ function buildWall(w, opts = {}) {
       if (o.kind === 'door' || o.kind === 'closeddoor') {
         addBox(frame, ow, H - DOOR_TOP, t, w.style === 'glass' ? mat('#121212', { roughness: 0.5 }) : wallMat, cx, DOOR_TOP, 0);
         if (o.kind === 'closeddoor') {
-          const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.label === 'EXIT' ? '#ecebe6' : '#8a5a36'), cx, 0, 0);
+          const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.color || (o.label === 'EXIT' ? '#ecebe6' : '#8a5a36')), cx, 0, 0);
+          if (o.glazed) {
+            // Full-height glass panel (call booth doors).
+            addBox(frame, ow - 0.7, DOOR_TOP - 1.4, t * 0.62, mat('#9fb4bd', { roughness: 0.1, metalness: 0.2 }), cx, 0.8, 0);
+          }
           door.userData.door = true;
           // Handles on both faces.
           for (const s of [-1, 1]) addBox(frame, 0.1, 0.1, 0.25, mat('#c9c9c9', { metalness: 0.8, roughness: 0.3 }), cx + ow * 0.35, 3.3, s * (t * 0.3 + 0.1));

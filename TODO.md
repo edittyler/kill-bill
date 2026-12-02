@@ -9,13 +9,19 @@ repo (it's public); attach the two Archive zips again when they're needed.
 - Flower art + camo jacket around the two small offices' doors (cut from photo).
 - Color Suite: gray walls, slat/acoustic panels, three monitors, TV, carpet.
 
+## Done (2026-12-02, later)
+- Back hall: flower art, round mirror, motorcycle, wood surfboard; bike in the
+  poster hall; real palm print; corkboard in the north office.
+- Photo audit additions: glass call-booth doors, Edit Suite front wall split
+  into glass + white wall with interior window, castle wall sculpture,
+  workstation rows (white/black desks, monitors), butcher-block half wall,
+  lounge shelving + marble table + jute rug, more flower art on main-floor walls.
+
 ## Still to build
-1. **Online leaderboard** (do this last): needs a Supabase project. Send the Project URL and
-   the anon public key (never the service-role key or DB password).
-2. **Back hall extras**: more flower art (IMG_3335, 3336), round mirror,
-   motorcycle, wood surfboard at the back-hall end.
-3. Optional: replace the two remaining drawn stand-ins (studio scribble
-   painting, small palm print) with crops from straight-on photos.
+1. **Online leaderboard** (last): needs a Supabase project's Project URL and
+   anon public key (never the service-role key or DB password).
+2. Optional: studio scribble painting is still a drawn stand-in (the fig
+   blocks it in every photo); a straight-on photo would fix it.
 
 ## Measurements: done (2026-12-02)
 All walls, doors and windows were checked against the framing plan

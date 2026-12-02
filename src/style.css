@@ -107,3 +107,5 @@ body.has-gun #buttons button.gun { display: block; background: #9be37a; color: #
 .slot.tool, #buttons button.tool { display: none; }
 body.has-tool .slot.tool { display: block; }
 body.has-tool #buttons button.tool { display: block; }
+
+button.small { font-size: 13px; padding: 7px 14px; margin-top: 10px; background: rgba(255,255,255,0.12); color: var(--ink); }

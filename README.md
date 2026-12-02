@@ -69,3 +69,10 @@ Inside is a kid's squirt gun loaded with liquid rat poison. Take it, then
 **click** (hold to keep spraying; R also works, or the Squirt button on phones) to squirt. Each hit
 slows Bill down; three hits and he's dead. The tank never runs dry.
 
+## Graphics
+
+The menu has a **Graphics: High / Low** button (remembered per device).
+High adds soft shadows from the nearest lamps, ambient occlusion, glow on
+bulbs/neon/signs/screens and subtle reflections on the polished concrete.
+Phones and tablets start on Low. `?fx=on` / `?fx=off` in the URL override it.
+

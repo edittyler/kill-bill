@@ -14,6 +14,7 @@ import { Snacks } from './game/snacks.js';
 import { Clues } from './game/clues.js';
 import { aim, aimAt, buildSurfaces } from './game/surfaces.js';
 import { Sfx } from './audio.js';
+import { setupFx } from './fx.js';
 import { buildStairwell, groundAt } from './level/stairwell.js';
 import { signTexture } from './level/textures.js';
 import { submitScore, topScores } from './leaderboard.js';
@@ -41,6 +42,7 @@ renderer.toneMappingExposure = night ? 1.25 : 1.05;
 document.getElementById('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+const fills = []; // ambient/hemisphere lights, dimmed in High quality
 const sky = night ? '#0d1424' : '#d9e4ec';
 scene.background = new THREE.Color(sky);
 scene.fog = new THREE.Fog(sky, 70, 160);
@@ -49,17 +51,17 @@ const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 40
 scene.add(camera);
 
 if (night) {
-  scene.add(new THREE.HemisphereLight('#c9d4ff', '#4a3f35', 0.55));
+  fills.push([scene.add(new THREE.HemisphereLight('#c9d4ff', '#4a3f35', 0.55)).children.at(-1), 0.55]);
   const moon = new THREE.DirectionalLight('#9fb4ff', 0.35);
   moon.position.set(-30, 60, 80);
   scene.add(moon);
-  scene.add(new THREE.AmbientLight('#ffffff', 0.12));
+  fills.push([scene.add(new THREE.AmbientLight('#ffffff', 0.12)).children.at(-1), 0.12]);
 } else {
-  scene.add(new THREE.HemisphereLight('#fff6e6', '#7d6b58', 1.5));
+  fills.push([scene.add(new THREE.HemisphereLight('#fff6e6', '#7d6b58', 1.5)).children.at(-1), 1.5]);
   const sun = new THREE.DirectionalLight('#fff1d6', 1.2);
   sun.position.set(20, 60, 90);
   scene.add(sun);
-  scene.add(new THREE.AmbientLight('#ffffff', 0.25));
+  fills.push([scene.add(new THREE.AmbientLight('#ffffff', 0.25)).children.at(-1), 0.25]);
 }
 
 const flashlight = new THREE.SpotLight('#fff4dd', 90, 50, 0.42, 0.45, 1.3);
@@ -664,10 +666,26 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  fx.resize(innerWidth, innerHeight);
 });
 
 // ---- frame loop -----------------------------------------------------------
 
+const fx = setupFx(renderer, scene, camera, { night, flashlight, fills });
+// Graphics quality: ?fx=on / ?fx=off override; otherwise the saved choice;
+// otherwise High on computers and Low on phones/tablets.
+let savedGfx = null;
+try { savedGfx = localStorage.getItem('killbill.gfx'); } catch {}
+const gfxHigh = params.get('fx') === 'on' ? true : params.get('fx') === 'off' ? false : savedGfx ? savedGfx === 'high' : !touch;
+fx.setQuality(gfxHigh);
+const gfxBtn = $('gfx');
+const showGfx = () => (gfxBtn.textContent = `Graphics: ${fx.high ? 'High' : 'Low'}`);
+showGfx();
+gfxBtn.addEventListener('click', () => {
+  fx.setQuality(!fx.high);
+  try { localStorage.setItem('killbill.gfx', fx.high ? 'high' : 'low'); } catch {}
+  showGfx();
+});
 const timer = new THREE.Timer();
 timer.connect(document);
 let lastRoom = '';
@@ -791,7 +809,8 @@ renderer.setAnimationLoop((now) => {
   if (!debugEl.hidden) {
     debugEl.textContent = `you ${player.x.toFixed(1)},${player.z.toFixed(1)} | Bill ${ai.state}${ai.goal ? `:${ai.goal.kind}` : ''} ${ai.pos.x.toFixed(1)},${ai.pos.z.toFixed(1)},${ai.pos.y.toFixed(1)} | wary snap ${ai.wariness.snap} glue ${ai.wariness.glue}`;
   }
-  renderer.render(scene, overhead || camera);
+  // Trial lighting pass: on in the Edit Suite (or everywhere with ?fx=on, never with ?fx=off).
+  fx.render(overhead);
 });
 
 // Exposed for automated checks (Playwright).

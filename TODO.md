@@ -18,9 +18,7 @@ repo (it's public); attach the two Archive zips again when they're needed.
   lounge shelving + marble table + jute rug, more flower art on main-floor walls.
 
 ## Still to build
-- **Graphics upgrade (later):** 1) lighting pass: shadows, ambient occlusion,
-  bloom on bulbs/neon/Surfs Up sign, reflections on concrete/metal, SMAA, and a
-  Low/High quality toggle for phones; 2) real PBR textures (Poly Haven /
+- **Graphics upgrade:** 1) lighting pass: DONE (High/Low toggle); 2) real PBR textures (Poly Haven /
   ambientCG CC0): concrete, butcher block, walnut, leather, boucle, painted
   block; 3) real furniture models + a better animated Bill; 4) optional baked
   lightmaps via Blender; 5) optional iPhone scan (Polycam/Luma) of the office.

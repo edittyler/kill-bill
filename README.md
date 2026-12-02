@@ -1,7 +1,7 @@
 # Kill Bill
 
 A first-person browser game set in Vagrants HQ. Bill the rat lived in the
-office for two years, ate the snacks, dug up the planters and hid on top of the
+office for eight months, ate the snacks, dug up the planters and hid on top of the
 kitchen cabinets. Your job is to find him.
 
 ## Status
@@ -23,7 +23,7 @@ kitchen cabinets. Your job is to find him.
   Traps he watched you set don't fool him.
 - **The cabinet tops:** climb a kitchen stool to reach them. It's the best
   trap spot in the office, but he spots you up there from 8 ft away.
-- **"54 Days of Bill"** counts up one day per 30 seconds of hunting. Catch him
+- **"244 Days of Bill"** (eight months + one day) counts up one day per 30 seconds of hunting. Catch him
   and you get your time, traps set and near misses, plus your best time on
   this device.
 

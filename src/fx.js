@@ -67,11 +67,13 @@ export function setupFx(renderer, scene, camera, { night, flashlight, fills }) {
   ao.updateGtaoMaterial({ radius: 2.4, distanceFallOff: 1.0, thickness: 1.5, scale: 1.2 });
   ao.blendIntensity = 1.0;
   composer.addPass(ao);
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.x, size.y), night ? 0.4 : 0.2, 0.35, 1.05)); // only true light sources glow
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.x, size.y), night ? 0.16 : 0.08, 0.2, 1.4)); // only true light sources glow
   composer.addPass(new OutputPass());
 
   let high = false;
   const baseExposure = renderer.toneMappingExposure;
+  const flashBase = flashlight.intensity;
+  const flashPenumbra = flashlight.penumbra;
   let pick = 0;
   const pos = new THREE.Vector3();
 
@@ -106,6 +108,9 @@ export function setupFx(renderer, scene, camera, { night, flashlight, fills }) {
     renderer.shadowMap.enabled = on;
     scene.environmentIntensity = on ? (night ? 0.07 : 0.3) : 0;
     renderer.toneMappingExposure = baseExposure * (on ? 0.85 : 1);
+    // Softer flashlight in High so close-up surfaces don't blow out.
+    flashlight.intensity = flashBase * (on ? 0.78 : 1);
+    flashlight.penumbra = on ? 0.75 : flashPenumbra;
     // Darker ambient fill when real shadows and AO are doing the work.
     for (const [light, base] of fills) light.intensity = base * (on ? 0.6 : 1);
     if (on) assign(true);

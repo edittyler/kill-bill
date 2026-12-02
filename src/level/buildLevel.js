@@ -131,7 +131,7 @@ function buildFloor(f, tex, i) {
   const t = tex[f.tex].clone();
   t.needsUpdate = true;
   t.repeat.set(w / 12, d / 12);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: f.tex === 'concrete' ? 0.38 : 0.7, metalness: 0 /* polished concrete */ }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: f.tex === 'concrete' ? 0.55 : 0.75, metalness: 0 /* polished concrete */ }));
   m.rotation.x = -Math.PI / 2;
   m.position.set((f.x1 + f.x2) / 2, 0, (f.z1 + f.z2) / 2); // floors never overlap
   return m;

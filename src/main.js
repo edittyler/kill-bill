@@ -29,7 +29,8 @@ const params = new URLSearchParams(location.search);
 const touch = isTouchDevice();
 if (touch) document.body.classList.add('touch');
 const night = !params.has('day');
-const START_DAY = 54;
+// Day 1 of the hunt = eight months (~243 days) of Bill + 1.
+const START_DAY = 244;
 const SECONDS_PER_DAY = 30;
 
 // ---- renderer, scene, lights ----------------------------------------------

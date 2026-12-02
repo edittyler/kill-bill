@@ -33,7 +33,7 @@ function topOf(f) {
 
 const SKIP = new Set(['pendant', 'linear', 'imac', 'laptop', 'bottles', 'hood']);
 
-export function buildSurfaces(data, colliders) {
+export function buildSurfaces(data, colliders, planters = data.planters) {
   const group = new THREE.Group();
   group.visible = false;
   const material = new THREE.MeshBasicMaterial();
@@ -63,9 +63,12 @@ export function buildSurfaces(data, colliders) {
     const bottom = f.t === 'uppercab' || f.t === 'plank' ? f.y : 0;
     add(f.x, f.z, fp[0], fp[1], bottom, top, f.rot || 0);
   }
-  for (const p of data.planters) {
-    if (p.y > 0.5) continue;
-    add(p.x, p.z, 1.4, 1.4, 0, 1.3, 0, 'planter');
+  // Every planter's soil is a trap spot, at the real soil height.
+  const POT = { fiddle: 0.9, stand: 0.6, bonsai: 0.5 };
+  for (const p of planters) {
+    const r = POT[p.kind] ?? 0.75;
+    const top = p.soilY ?? (p.y || 0) + 1.3;
+    add(p.x, p.z, r * 1.7, r * 1.7, p.y > 0.5 ? p.y : 0, top, 0, 'planter');
   }
   group.updateMatrixWorld(true);
   return group;

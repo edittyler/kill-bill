@@ -99,7 +99,7 @@ export class SquirtGun {
     this.scene = scene;
     this.camera = camera;
     this.held = false;
-    this.ammo = TANK;
+    this.ammo = Infinity; // unlimited poison
     this.hits = 0;
     this.drops = [];
     this.cool = 0;
@@ -121,7 +121,6 @@ export class SquirtGun {
   // Squeeze the trigger: a short burst of poison droplets.
   fire() {
     if (!this.held || this.cool > 0 || this.ammo <= 0) return false;
-    this.ammo--;
     this.cool = 0.18;
     this.kick = 1;
     this.burst++;

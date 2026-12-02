@@ -282,7 +282,7 @@
   "planters": [
     {"id": "lounge-spiky", "x": 66.9, "z": 55.6, "kind": "palm"},
     {"id": "sw-corner", "x": 37.6, "z": 58.5, "kind": "leafy"},
-    {"id": "editbay-plant", "x": 35.4, "z": 34.0, "kind": "spiky"},
+    {"id": "editbay-plant", "x": 33.2, "z": 34.0, "kind": "spiky"},
     {"id": "studio-fig", "x": 1.4, "z": 13.7, "kind": "fiddle"},
     {"id": "desk-bonsai", "x": 49.6, "z": 46.6, "y": 2.5, "kind": "bonsai"},
     {"id": "desk-pot", "x": 46.0, "z": 58.55, "kind": "leafy"},

@@ -21,7 +21,8 @@ export const TUNING = {
   senseRun: 22,
   senseLit: 18,
   disturbHidden: 6,
-  catchBase: { snap: 0.35, glue: 0.28 },
+  // The Havahart live trap is the hardest: rats are wary of walking into a cage.
+  catchBase: { snap: 0.35, glue: 0.28, cage: 0.1 },
   baitBonus: { snack: 0.2, pb: 0.12, cheese: 0.04, none: 0 },
   // Chance Bill puts a foot on a trap he isn't heading for (he usually
   // steps around them). Higher when fleeing or busy with a nearby goal.
@@ -49,7 +50,7 @@ export class RatAI {
     this.rng = rng;
     this.emit = emit;
 
-    this.wariness = { snap: 0, glue: 0 };
+    this.wariness = { snap: 0, glue: 0, cage: 0 };
     this.dangers = [];
     this.lastDug = {};
     this.lastHideout = null;
@@ -313,6 +314,7 @@ export class RatAI {
     if (targeted) p += 0.1;
     else if (trap.bait === 'none') p -= 0.15;
     p -= 0.08 * this.wariness[trap.type];
+    if (trap.type === 'cage') return Math.max(0.04, Math.min(0.35, p));
     return Math.max(0.08, Math.min(0.92, p));
   }
 
@@ -325,7 +327,7 @@ export class RatAI {
       this.emit('caught', { trap, chance: p });
       return true;
     }
-    this.wariness[trap.type] += 1;
+    this.wariness[trap.type] += trap.type === 'cage' ? 2 : 1;
     this.dangers.push({ x: trap.x, z: trap.z, r: TUNING.dangerRadius, until: world.time + TUNING.dangerTime });
     this.emit('trapMiss', { trap, chance: p });
     if (this.pos.y > 0.3) this.down = targeted ? this.goal.downAfter : this.retrace();
@@ -347,6 +349,7 @@ export class RatAI {
       let p = nearGoal ? TUNING.stepOnNearGoal : this.state === 'flee' ? TUNING.stepOnFleeing : TUNING.stepOnWalking;
       p *= Math.max(0.2, 1 - 0.25 * this.wariness[t.type]);
       if (this.saw(t, world.time)) p *= 0.3;
+      if (t.type === 'cage') p *= 0.4; // he sniffs around a cage before going in
       if (this.rng() >= p) continue;
       this.spring(world, t, false);
       return true;

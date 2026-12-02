@@ -4,7 +4,8 @@ import * as THREE from 'three';
 // places traps on any flat spot Bill actually visits, and can pick them back
 // up to re-arm or move them.
 
-export const TRAP_NAMES = { snap: 'Snap trap', glue: 'Glue trap' };
+export const TRAP_NAMES = { snap: 'Snap trap', glue: 'Glue trap', cage: 'Havahart trap' };
+export const TRAP_ORDER = ['snap', 'glue', 'cage'];
 export const BAIT_NAMES = { none: 'No bait', cheese: 'Cheese', pb: 'Peanut butter', snack: 'Office snack' };
 export const BAIT_ORDER = ['none', 'cheese', 'pb', 'snack'];
 
@@ -41,6 +42,29 @@ function trapMesh(type, bait) {
     g.add(bar);
     box(g, 0.04, 0.03, 0.3, MATS.steel, 0, 0.05, 0);
     g.userData.bar = bar;
+  } else if (type === 'cage') {
+    // Havahart live trap: galvanised wire cage with a drop door at one end.
+    const L = 1.4, W = 0.5, H = 0.5;
+    const wire = MATS.steel;
+    box(g, L, 0.02, W, MATS.tray);
+    for (let i = 0; i <= 10; i++) {
+      const x = -L / 2 + (L / 10) * i;
+      box(g, 0.012, H, 0.012, wire, x, 0, -W / 2);
+      box(g, 0.012, H, 0.012, wire, x, 0, W / 2);
+      box(g, 0.012, 0.012, W, wire, x, H, 0);
+    }
+    for (const y of [0.15, 0.32, H]) {
+      box(g, L, 0.012, 0.012, wire, 0, y, -W / 2);
+      box(g, L, 0.012, 0.012, wire, 0, y, W / 2);
+    }
+    box(g, 0.012, H, W, wire, -L / 2, 0, 0);
+    box(g, 0.35, 0.04, 0.1, MATS.tray, 0, H + 0.04, 0); // carry handle
+    const door = new THREE.Group();
+    box(door, 0.02, H, W, wire, 0, -H, 0);
+    door.position.set(L / 2, H, 0);
+    door.rotation.z = -1.35; // propped open
+    g.add(door);
+    g.userData.door = door;
   } else {
     box(g, 0.8, 0.04, 0.55, MATS.tray);
     box(g, 0.72, 0.012, 0.47, MATS.glue, 0, 0.04, 0);
@@ -64,7 +88,7 @@ export class Traps {
   constructor(scene) {
     this.scene = scene;
     this.list = [];
-    this.inventory = { snap: 4, glue: 3 };
+    this.inventory = { snap: 4, glue: 3, cage: 2 };
     this.bait = { none: Infinity, cheese: 2, pb: 2, snack: 0 };
     this.type = 'snap';
     this.baitSel = 'pb';
@@ -85,7 +109,7 @@ export class Traps {
   }
 
   cycleType(to) {
-    this.type = to || (this.type === 'snap' ? 'glue' : 'snap');
+    this.type = to || TRAP_ORDER[(TRAP_ORDER.indexOf(this.type) + 1) % TRAP_ORDER.length];
   }
 
   cycleBait() {
@@ -148,6 +172,7 @@ export class Traps {
     if (trap.mesh.userData.bait) trap.mesh.userData.bait.visible = false;
     trap.bait = 'none';
     if (trap.type === 'snap') trap.mesh.userData.bar.rotation.z = 0.05;
+    else if (trap.type === 'cage') trap.mesh.userData.door.rotation.z = 0;
     else {
       // A tuft of fur stuck in the glue.
       const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), MATS.fur);
@@ -162,5 +187,6 @@ export class Traps {
     trap.armed = false;
     if (trap.mesh.userData.bait) trap.mesh.userData.bait.visible = false;
     if (trap.type === 'snap') trap.mesh.userData.bar.rotation.z = 0.05;
+    if (trap.type === 'cage') trap.mesh.userData.door.rotation.z = 0;
   }
 }

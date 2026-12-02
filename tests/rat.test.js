@@ -148,6 +148,26 @@ describe("Bill's behaviour", () => {
     expect(ai.trapGoal({ ...trap, x: 20, z: 20, y: 5 })).toBeNull();
   });
 
+  it('makes the Havahart live trap the hardest to catch him with', () => {
+    const ai = new RatAI({ grid, data: ratData, planters, rng: seeded(12) });
+    for (const bait of ['none', 'cheese', 'pb', 'snack']) {
+      const spot = { x: 45, y: 0, z: 40, bait };
+      const cage = ai.catchChance({ ...spot, type: 'cage' }, true);
+      expect(cage).toBeLessThan(ai.catchChance({ ...spot, type: 'glue' }, true));
+      expect(cage).toBeLessThan(ai.catchChance({ ...spot, type: 'snap' }, true));
+    }
+    expect(ai.catchChance({ x: 43.6, y: 7.62, z: 6, bait: 'snack', type: 'cage' }, true)).toBeLessThanOrEqual(0.35);
+  });
+
+  it('accepts a trap in the soil of every planter', () => {
+    const ai = new RatAI({ grid, data: ratData, planters, rng: seeded(11) });
+    for (const p of ai.planters) {
+      const soil = p.route.at(-1);
+      const goal = ai.trapGoal({ id: p.id, type: 'snap', bait: 'pb', armed: true, x: p.x, y: soil.y, z: p.z });
+      expect(goal, p.id).not.toBeNull();
+    }
+  });
+
   it('starts at home on top of the kitchen cabinets', () => {
     const ai = new RatAI({ grid, data: ratData, planters, rng: seeded(9) });
     expect(ai.state).toBe('hide');

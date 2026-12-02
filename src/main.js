@@ -77,7 +77,7 @@ buildStairwell(scene, tex, level.colliders, signTexture);
 const walls = level.colliders.filter((b) => b.wall);
 const los = (ax, az, bx, bz) => lineOfSight(walls, ax, az, bx, bz);
 const grid = buildNavGrid(level.colliders, { inside: (x, z) => { const r = roomAt(level.rooms, x, z); return r !== null && r !== 'Stairwell'; } });
-const surfaces = buildSurfaces(office, level.colliders);
+const surfaces = buildSurfaces(office, level.colliders, level.planters);
 
 const player = new Player(camera, renderer.domElement, level.colliders);
 player.ground = groundAt;
@@ -186,6 +186,10 @@ let gongVel = 0;
 let malletSwing = 0;
 
 function facingPoint(x, z, maxDist) {
+  // Wall things (gong, mallet) only respond when you look at them, not at the floor.
+  const look = new THREE.Vector3();
+  camera.getWorldDirection(look);
+  if (look.y < -0.45) return false;
   const dx = x - camera.position.x;
   const dz = z - camera.position.z;
   const dist = Math.hypot(dx, dz);
@@ -238,11 +242,12 @@ function caption(text, seconds = 3) {
 function updateInventory() {
   $('inv-snap').textContent = traps.inventory.snap;
   $('inv-glue').textContent = traps.inventory.glue;
+  $('inv-cage').textContent = traps.inventory.cage;
   const bait = traps.currentBait();
   $('inv-bait').textContent = BAIT_NAMES[bait];
   $('inv-bait-n').textContent = bait === 'none' ? '' : traps.bait[bait];
   for (const el of document.querySelectorAll('.slot[data-slot]')) el.classList.toggle('active', el.dataset.slot === traps.type);
-  $('inv-gun').textContent = gun.ammo;
+  $('inv-gun').textContent = gun.ammo === Infinity ? '∞' : gun.ammo;
 }
 updateInventory();
 
@@ -262,6 +267,7 @@ const distTo = (x, z) => Math.hypot(x - player.x, z - player.z);
 
 // ---- Bill's events --------------------------------------------------------
 
+let liveCatch = false; // caught alive in the Havahart (he sits up, not dead)
 function onRatEvent(type, e) {
   switch (type) {
     case 'dug':
@@ -285,10 +291,12 @@ function onRatEvent(type, e) {
       sfx?.playAt(scene, 'snap', t.x, t.y, t.z, 1);
       const w = ai.wariness[t.type];
       const lesson = w >= 2 ? ` He's getting wary of ${t.type} traps.` : ' Bill will remember that spot.';
-      toast(t.type === 'snap' ? `SNAP! Missed him.${lesson}` : `Bill tore free of the glue trap.${lesson}`, 5);
+      const missLine = { snap: 'SNAP! Missed him.', glue: 'Bill tore free of the glue trap.', cage: 'CLANG! The Havahart door dropped a second too late.' }[t.type];
+      toast(`${missLine}${t.type === 'cage' ? ' He won\'t fall for a cage easily now.' : lesson}`, 5);
       break;
     }
     case 'caught':
+      liveCatch = e.trap.type === 'cage';
       traps.close(e.trap);
       sfx?.playAt(scene, 'snap', e.trap.x, e.trap.y, e.trap.z, 1);
       gameOver(e.trap);
@@ -355,6 +363,7 @@ function computeTarget() {
     } else {
       ok = !!ai.routeFor(spot);
       why = 'Bill never goes up here';
+      if (hit.kind === 'planter') why = 'Bill never digs in this one';
     }
     if (traps.inventory[traps.type] <= 0) {
       return { kind: 'none', spot, ok: false, prompt: `No ${TRAP_NAMES[traps.type].toLowerCase()}s left. Pick one up or switch traps.` };
@@ -477,7 +486,8 @@ addEventListener('keydown', (e) => {
   if (!playing || over) return;
   if (e.code === 'Digit1') traps.cycleType('snap');
   else if (e.code === 'Digit2') traps.cycleType('glue');
-  else if (e.code === 'KeyQ' || e.code === 'Digit3') traps.cycleBait();
+  else if (e.code === 'Digit3') traps.cycleType('cage');
+  else if (e.code === 'KeyQ') traps.cycleBait();
   else if (e.code === 'KeyE') use();
   else if (e.code === 'KeyF') toggleLight();
   else if (e.code === 'KeyR') squirt();
@@ -574,7 +584,9 @@ function gameOver(trap) {
   $('end-traps').textContent = traps.placed;
   $('end-misses').textContent = traps.misses;
   const spot = trap.y > 7 ? 'on top of the kitchen cabinets, right where he lived' : `in the ${where(trap.x, trap.z)}`;
-  $('end-line').textContent = `Bill is dead. ${trap.type === 'snap' ? 'Snap trap' : 'Glue trap'}, ${spot}. The snacks are safe.`;
+  $('end-line').textContent = trap.type === 'cage'
+    ? `Caught alive! Bill is sulking in a Havahart trap ${spot}. You drive him far, far away from Vagrants. The snacks are safe.`
+    : `Bill is dead. ${TRAP_NAMES[trap.type]}, ${spot}. The snacks are safe.`;
   let best = null;
   try {
     best = Number(localStorage.getItem('killbill.best')) || null;
@@ -733,7 +745,7 @@ renderer.setAnimationLoop((now) => {
   const climbing = Math.abs(ai.pos.y - lastRatY) > dt * 0.5;
   lastRatY = ai.pos.y;
   const pose =
-    ai.state === 'caught' ? 'caught' : ai.state === 'act' ? ai.goal.kind : ai.state === 'hide' ? 'idle' : climbing ? 'climb' : 'move';
+    ai.state === 'caught' ? (liveCatch ? 'idle' : 'caught') : ai.state === 'act' ? ai.goal.kind : ai.state === 'hide' ? 'idle' : climbing ? 'climb' : 'move';
   animateRat(ratMesh, dt, pose, ai.speedNow, lit);
 
   // Bill's sounds

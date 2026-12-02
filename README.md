@@ -17,7 +17,7 @@ kitchen cabinets. Your job is to find him.
   wrappers and droppings. Fresh clues are dark and fade with time; look at one
   to see how old it is. His scurrying, digging, crinkling and squeaks are 3D
   sounds, with captions.
-- **Traps:** snap and glue traps, baited with cheese, peanut butter or office
+- **Traps:** snap, glue and Havahart live traps (the Havahart is the hardest to catch him with), baited with cheese, peanut butter or office
   snacks (his favourite; grab them off desks before he does). Every trap that
   misses teaches him to avoid that spot and that trap type, so mix things up.
   Traps he watched you set don't fool him.
@@ -67,5 +67,5 @@ In the Storage Office (the room with three cardboard boxes, north wall next to
 the Color Suite), face the single box on the left and press **E** to open it.
 Inside is a kid's squirt gun loaded with liquid rat poison. Take it, then
 **click** (hold to keep spraying; R also works, or the Squirt button on phones) to squirt. Each hit
-slows Bill down; three hits and he's dead. 40 squirts per tank.
+slows Bill down; three hits and he's dead. The tank never runs dry.
 

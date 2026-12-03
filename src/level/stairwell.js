@@ -137,6 +137,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   box(g, S.topEnd - S.x0 - 0.02, 0.02, width - 0.02, '#a7a49e', (S.x0 + S.topEnd) / 2, 0, zMid, { roughness: 0.55 });
   box(g, 0.14, 0.03, width - 0.1, '#3a3b3f', S.topEnd - 0.07, 0, zMid);
   box(g, S.x1 - S.bottomStart, 0.5, width, '#55575c', (S.bottomStart + S.x1) / 2, S.bottomY - 0.25, zMid);
+  box(g, S.x1 - S.bottomStart - 0.02, 0.02, width - 0.02, '#a7a49e', (S.bottomStart + S.x1) / 2, S.bottomY + 0.01, zMid, { roughness: 0.55 });
 
   // Steps: white treads with dark nosings, dark risers.
   const stepRun = run / S.steps;
@@ -253,7 +254,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   for (const [x, y] of [
     [28.8, 12.6],
     [38.0, 9.5],
-    [48.4, 2.0],
+    [52.6, -3.4], // under the storage nook that roofs the bottom landing
   ]) {
     const shade = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#151515', { side: THREE.DoubleSide }));
     shade.position.set(x, y, zMid);
@@ -261,7 +262,8 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), mat('#fff3d6', { emissive: '#ffe1a8', emissiveIntensity: 2 }));
     bulb.position.set(x, y - 0.1, zMid);
     g.add(bulb);
-    const cord = box(g, 0.03, 15 - y, 0.03, '#111', x, (15 + y) / 2, zMid);
+    const top = x > 49.5 ? -0.5 : 15;
+    const cord = box(g, 0.03, top - y, 0.03, '#111', x, (top + y) / 2, zMid);
     cord.castShadow = false;
     const l = new THREE.PointLight('#ffd9a0', 22, 22, 1.4);
     l.position.set(x, y - 0.8, zMid);

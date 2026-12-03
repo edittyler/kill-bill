@@ -308,7 +308,7 @@ function buildMirror(d) {
     }
   }
   const back = new THREE.Mesh(d.round ? new THREE.CircleGeometry(d.w / 2 + 0.05, 48) : new THREE.PlaneGeometry(d.w + 0.16, d.h + 0.16), mat('#0d0d0d'));
-  back.position.z = -0.02;
+  back.position.z = -0.008; // in front of wallpaper, behind the glass
   g.add(back);
   return g;
 }
@@ -325,7 +325,7 @@ function buildDecor(d, tex, walls) {
   if (d.neon) {
     const g = buildNeon(d);
     const { n: [nx, nz], ry } = facing(d);
-    const out = wallHalf(walls, d) + 0.02;
+    const out = wallHalf(walls, d) + 0.05; // clear of any wallpaper (+0.03)
     g.position.set(d.x + nx * out, d.y, d.z + nz * out);
     g.rotation.y = ry;
     return g;

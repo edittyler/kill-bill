@@ -163,7 +163,7 @@ function leatherSofa(f) {
     return mesh;
   };
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.14, 0.45, 0.14, '#2a2018', sx * (W / 2 - 0.3), 0, sz * (D / 2 - 0.3));
-  r(W, 0.55, D, dark, 0, 0.42, 0, 0.06);
+  r(W - 0.06, 0.55, D - 0.04, dark, 0, 0.42, 0, 0.06);
   const seatW = (W - 2 * arm) / 2;
   for (const sx of [-1, 1]) {
     r(seatW - 0.04, 0.42, D - 0.85, leather, sx * seatW / 2, 0.95, 0.3, 0.12);
@@ -175,7 +175,7 @@ function leatherSofa(f) {
     const back = r(seatW - 0.06, 1.25, 0.6, leather, sx * seatW / 2, 1.15, -D / 2 + 0.55, 0.16);
     back.rotation.x = -0.12;
   }
-  r(W, 1.45, 0.42, dark, 0, 0.42, -D / 2 + 0.21, 0.08);
+  r(W - 0.05, 1.45, 0.42, dark, 0, 0.42, -D / 2 + 0.215, 0.08);
   for (const sx of [-1, 1]) r(arm, 0.95, D, leather, sx * (W / 2 - arm / 2), 0.42, 0, 0.12);
   // Bolster on the left arm.
   const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, D - 1.1, 16), leather);
@@ -1360,9 +1360,9 @@ const B = {
     for (const sz of [-1, 1]) box(g, W - 0.1, 0.06, 0.06, steel, 0, 0.12, sz * (D / 2 - 0.06));
     box(g, W - 0.1, 0.06, D - 0.1, '#b38a55', 0, 0.12, 0);
     box(g, W, 0.62, D, '#b38a55', 0, h - 0.62, 0, { roughness: 0.6 });
-    box(g, W + 0.02, 0.1, D * 0.55, wood, 0, h - 0.1, -D * 0.22);
-    box(g, W + 0.02, 0.1, D * 0.45, wood, 0, h - 0.1, D * 0.275);
-    const top = h;
+    box(g, W + 0.02, 0.1, D * 0.55 - 0.02, wood, 0, h - 0.08, -D * 0.22);
+    box(g, W + 0.02, 0.1, D * 0.45 - 0.02, wood, 0, h - 0.07, D * 0.275);
+    const top = h + 0.03;
     cyl(g, 0.12, 0.11, 0.3, '#e8e6e0', W * 0.25, top, D * 0.35, 12, { roughness: 0.3, transparent: true, opacity: 0.7 });
     for (let i = 0; i < 7; i++) {
       const p = tubeTo(g, [W * 0.25 + Math.cos(i) * 0.05, top + 0.1, D * 0.35 + Math.sin(i) * 0.05], [W * 0.25 + Math.cos(i) * 0.09, top + 0.62, D * 0.35 + Math.sin(i) * 0.09], 0.012, i % 2 ? '#e0313b' : '#f07090', 5);
@@ -1447,7 +1447,7 @@ const B = {
       tubeTo(g, [sx * (W / 2 - 0.35), legH, sz * (D / 2 - 0.3)], [sx * (W / 2 - 0.2), 0, sz * (D / 2 - 0.15)], 0.05, mat('#c9b48e', { roughness: 0.5 }), 8);
     }
     box(g, W, H - legH, D, wood, 0, legH, 0);
-    box(g, W + 0.06, 0.08, D + 0.06, dark, 0, H - 0.08, 0);
+    box(g, W + 0.06, 0.08, D + 0.06, dark, 0, H - 0.06, 0);
     const front = D / 2 + 0.005;
     const grille = mat('#4a3626', { roughness: 0.95 });
     for (const sx of [-1, 1]) {
@@ -1548,9 +1548,9 @@ const B = {
     const W = f.w;
     const D = f.d;
     const H = f.h;
-    for (const sx of [-1, 1]) box(g, 0.08, H, D, cherry, sx * (W / 2 - 0.04), 0, 0);
-    box(g, W, 0.08, D, cherry, 0, H - 0.08, 0);
-    box(g, W - 0.16, H, 0.04, '#8a4e2a', 0, 0, -D / 2 + 0.02);
+    for (const sx of [-1, 1]) box(g, 0.08, H - 0.08, D - 0.02, cherry, sx * (W / 2 - 0.04), 0, 0);
+    box(g, W, 0.08, D - 0.03, cherry, 0, H - 0.08, 0.015);
+    box(g, W - 0.16, H - 0.1, 0.04, '#8a4e2a', 0, 0, -D / 2 + 0.02);
     for (let i = 0; i < 4; i++) box(g, W - 0.16, 0.06, D - 0.05, cherry, 0, 0.1 + (i * (H - 0.3)) / 3, 0);
     box(g, 1.2, 0.06, 0.5, '#1a1a1a', -0.6, 0.1 + (H - 0.3) / 3 + 0.06, 0.1);
     for (let k = 0; k < 3; k++) box(g, 0.8, 0.05, 0.6, ['#e9e6df', '#d23a3a', '#2b5f8a'][k], 0.5, 0.1 + (2 * (H - 0.3)) / 3 + 0.06 + k * 0.05, 0);

@@ -132,6 +132,10 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
 
   // Top landing (solid block down to the bottom) and bottom landing floor.
   box(g, S.topEnd - S.x0, 12.5, width, '#55575c', (S.x0 + S.topEnd) / 2, -6.25, zMid);
+  // Landing floor: polished concrete like the office, with a dark nosing strip
+  // where the stairs drop away.
+  box(g, S.topEnd - S.x0 - 0.02, 0.02, width - 0.02, '#a7a49e', (S.x0 + S.topEnd) / 2, 0, zMid, { roughness: 0.55 });
+  box(g, 0.14, 0.03, width - 0.1, '#3a3b3f', S.topEnd - 0.07, 0, zMid);
   box(g, S.x1 - S.bottomStart, 0.5, width, '#55575c', (S.bottomStart + S.x1) / 2, S.bottomY - 0.25, zMid);
 
   // Steps: white treads with dark nosings, dark risers.
@@ -170,6 +174,23 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   shape.lineTo(S.x1, H0);
   shape.lineTo(S.x0, H0);
   const dadoGeo = new THREE.ShapeGeometry(shape);
+  // The wall with the entrance door: same panel but with the doorway cut out
+  // (door spans world z 32.2-34.9, i.e. local x DOOR_A..DOOR_B).
+  const DOOR_A = 32.2 - PLACE.z - 0.05;
+  const DOOR_B = 34.9 - PLACE.z + 0.05;
+  const doorSide = new THREE.Shape();
+  doorSide.moveTo(S.x0, H0);
+  doorSide.lineTo(S.x0, dado);
+  doorSide.lineTo(DOOR_A, dado);
+  doorSide.lineTo(DOOR_A, 0);
+  doorSide.lineTo(DOOR_B, 0);
+  doorSide.lineTo(DOOR_B, dado);
+  doorSide.lineTo(S.topEnd, dado);
+  doorSide.lineTo(S.bottomStart, S.bottomY + dado);
+  doorSide.lineTo(S.x1, S.bottomY + dado);
+  doorSide.lineTo(S.x1, H0);
+  doorSide.lineTo(S.x0, H0);
+  const doorSideGeo = new THREE.ShapeGeometry(doorSide);
   const dadoMat = mat('#6b6e73', { side: THREE.DoubleSide }); // charcoal, not black: reads as paint in Low quality too
   const wood = mat('#c98c4a', { roughness: 0.45 });
   const steel = mat('#9a9ea3', { metalness: 0.7, roughness: 0.35 });
@@ -177,7 +198,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
     [S.zN + 0.02, 1],
     [S.zS - 0.02, -1],
   ]) {
-    const panel = new THREE.Mesh(dadoGeo, dadoMat);
+    const panel = new THREE.Mesh(face < 0 ? doorSideGeo : dadoGeo, dadoMat);
     panel.position.z = z;
     g.add(panel);
     // handrail runs the length of the stairs, a little past each end

@@ -2,7 +2,8 @@
 // moves; dragging anywhere on the right half looks around.
 
 export function isTouchDevice() {
-  return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  // iPads report as a Mac, so also check for a touch screen.
+  return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || navigator.maxTouchPoints > 1;
 }
 
 export function setupTouch(root, player, onButton = () => {}) {

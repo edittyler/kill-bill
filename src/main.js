@@ -29,6 +29,10 @@ import { SquirtGun, buildEggBox, buildSquirtGun, animateEggBox, HITS_TO_KILL, vi
 const params = new URLSearchParams(location.search);
 const touch = isTouchDevice();
 if (touch) document.body.classList.add('touch');
+// Control names for hints: keys on a computer, on-screen buttons on touch.
+const KEY = touch
+  ? { use: 'Tap Use', stool: 'Tap Stool', drop: 'Put down button', squirt: 'Hold Squirt' }
+  : { use: 'E', stool: 'Space', drop: 'G', squirt: 'Click (hold to spray)' };
 const night = !params.has('day');
 // Day 1 of the hunt = eight months (~243 days) of Bill + 1.
 const START_DAY = 244;
@@ -91,6 +95,13 @@ const traps = new Traps(scene);
 const snacks = new Snacks(scene, ratData);
 const clues = new Clues(scene);
 const ratMesh = buildRat();
+// Bill grows as the hunt drags on: he starts a little small, eases up over
+// about ten minutes, then stops at the cap.
+const BILL_SIZE = { start: 0.8, max: 1.3, seconds: 600 };
+function billScale(t) {
+  const k = Math.min(1, t / BILL_SIZE.seconds);
+  return BILL_SIZE.start + (BILL_SIZE.max - BILL_SIZE.start) * (1 - (1 - k) * (1 - k));
+}
 scene.add(ratMesh);
 const dirtSpray = new DirtSpray(scene);
 let sfx = null;
@@ -332,24 +343,24 @@ function facingEggBox() {
 function computeTarget() {
   camera.updateMatrixWorld();
   if (facingPoint(GONG.x, GONG.z, 6)) {
-    if (haveMallet) return { kind: 'gong', prompt: 'E: hit the gong' };
+    if (haveMallet) return { kind: 'gong', prompt: `${KEY.use}: hit the gong` };
   }
-  if (!haveMallet && facingPoint(MALLET_AT.x, MALLET_AT.z, 5)) return { kind: 'mallet', prompt: 'E: grab the gong mallet' };
+  if (!haveMallet && facingPoint(MALLET_AT.x, MALLET_AT.z, 5)) return { kind: 'mallet', prompt: `${KEY.use}: grab the gong mallet` };
   if (!haveMallet && facingPoint(GONG.x, GONG.z, 6)) return { kind: 'none', prompt: 'A Zildjian gong. The mallet hangs on the wall to its left.' };
   if (eggState !== 'taken' && facingEggBox()) {
     return eggState === 'closed'
-      ? { kind: 'eggbox', prompt: 'E: open the box' }
-      : { kind: 'egggun', prompt: "E: take the kid's squirt gun (it smells like rat poison…)" };
+      ? { kind: 'eggbox', prompt: `${KEY.use}: open the box` }
+      : { kind: 'egggun', prompt: `${KEY.use}: take the kid's squirt gun (it smells like rat poison…)` };
   }
   const snackHit = aimAt(camera, snacks.meshes, 6);
   if (snackHit) {
     const s = snackHit.object.userData.snack;
-    return { kind: 'snack', snack: s, prompt: 'E: grab the snack (Bill\'s favourite bait)' };
+    return { kind: 'snack', snack: s, prompt: `${KEY.use}: grab the snack (Bill's favourite bait)` };
   }
   const trapHit = aimAt(camera, traps.meshes, 6);
   if (trapHit) {
     const t = trapHit.object.userData.trap;
-    return { kind: 'trap', trap: t, prompt: `E: pick up the ${TRAP_NAMES[t.type].toLowerCase()}${t.sprung ? ' (sprung)' : ''}` };
+    return { kind: 'trap', trap: t, prompt: `${KEY.use}: pick up the ${TRAP_NAMES[t.type].toLowerCase()}${t.sprung ? ' (sprung)' : ''}` };
   }
   const clueHit = aimAt(camera, clues.meshes, 10);
   if (clueHit) {
@@ -379,7 +390,7 @@ function computeTarget() {
       kind: ok ? 'place' : 'none',
       spot,
       ok,
-      prompt: ok ? `E: set a ${TRAP_NAMES[traps.type].toLowerCase()}${bait === 'none' ? ' (no bait)' : ` with ${BAIT_NAMES[bait].toLowerCase()}`}` : why,
+      prompt: ok ? `${KEY.use}: set a ${TRAP_NAMES[traps.type].toLowerCase()}${bait === 'none' ? ' (no bait)' : ` with ${BAIT_NAMES[bait].toLowerCase()}`}` : why,
     };
   }
   return null;
@@ -398,7 +409,7 @@ function use() {
     haveMallet = true;
     hungMallet.visible = false;
     heldMallet.visible = true;
-    toast(`${swapped ? 'Squirt gun back in its box. ' : ''}Got the gong mallet. Go on, hit it. (G to put it back)`, 3.5);
+    toast(`${swapped ? 'Squirt gun back in its box. ' : ''}Got the gong mallet. Go on, hit it. (${KEY.drop} to put it back)`, 3.5);
   } else if (t.kind === 'gong') {
     hitGong();
   } else if (t.kind === 'eggbox') {
@@ -411,7 +422,7 @@ function use() {
     eggGun.visible = false;
     gun.equip();
     document.body.classList.add('has-gun');
-    toast(`${swapped ? 'Mallet back on its hook. ' : ''}Squirt gun loaded with liquid rat poison! Click (hold to spray) to squirt; E still grabs things. Three hits and Bill is done. (G to put it back)`, 6);
+    toast(`${swapped ? 'Mallet back on its hook. ' : ''}Squirt gun loaded with liquid rat poison! ${KEY.squirt} to squirt; ${KEY.use} still grabs things. Three hits and Bill is done. (${KEY.drop} to put it back)`, 6);
   } else if (t.kind === 'snack') {
     snacks.remove(t.snack);
     traps.bait.snack++;
@@ -744,7 +755,7 @@ renderer.setAnimationLoop((now) => {
   // Easter egg: box flaps, poison droplets, hits on Bill
   animateEggBox(eggBox, dt);
   if (gun.held) {
-    const target = ai.visible && ai.state !== 'caught' ? new THREE.Vector3(ai.pos.x, ai.pos.y + 0.28, ai.pos.z) : null;
+    const target = ai.visible && ai.state !== 'caught' ? new THREE.Vector3(ai.pos.x, ai.pos.y + 0.28 * billScale(time), ai.pos.z) : null;
     if (gun.update(dt, target) && active) {
       gun.hits++;
       sfx?.playAt(scene, 'squeak', ai.pos.x, ai.pos.y + 0.3, ai.pos.z, 1);
@@ -763,6 +774,8 @@ renderer.setAnimationLoop((now) => {
   // Bill's body
   ratMesh.visible = ai.visible;
   ratMesh.position.set(ai.pos.x, ai.pos.y, ai.pos.z);
+  const size = billScale(time);
+  ratMesh.scale.setScalar(liveCatch ? Math.min(size, 0.85) : size); // he still has to fit in the Havahart
   ratMesh.rotation.y = -ai.heading;
   const climbing = Math.abs(ai.pos.y - lastRatY) > dt * 0.5;
   lastRatY = ai.pos.y;
@@ -794,7 +807,7 @@ renderer.setAnimationLoop((now) => {
       aimTimer = 0.08;
       target = computeTarget();
       let prompt = target?.prompt || '';
-      if (!player.onStool && nearStool()) prompt = prompt ? `${prompt}  ·  Space: climb the stool` : 'Space: climb the stool';
+      if (!player.onStool && nearStool()) prompt = prompt ? `${prompt}  ·  ${KEY.stool}: climb the stool` : `${KEY.stool}: climb the stool`;
       if (player.onStool) prompt = prompt ? `${prompt}  ·  Move to step down` : 'Move to step down';
       $('prompt').textContent = prompt;
       traps.showGhost(target && (target.kind === 'place' || target.kind === 'none') && target.spot ? target.spot : null, target?.ok);

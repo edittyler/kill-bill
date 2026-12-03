@@ -58,30 +58,30 @@ export function animateEggBox(box, dt) {
 }
 
 // Held tools sit inches from the flashlight, which blew them out to white.
-// Give them a fixed soft-studio look (a matcap) that ignores scene lights,
-// so they read as matte plastic and wood in any lighting.
-let matcapTex = null;
-function matcap() {
-  if (matcapTex) return matcapTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d');
-  const gr = x.createRadialGradient(50, 42, 4, 64, 64, 64);
-  gr.addColorStop(0, '#d9d9d9');
-  gr.addColorStop(0.45, '#a8a8a8');
-  gr.addColorStop(0.85, '#6c6c6c');
-  gr.addColorStop(1, '#4a4a4a');
-  x.fillStyle = gr;
-  x.fillRect(0, 0, 128, 128);
-  matcapTex = new THREE.CanvasTexture(c);
-  matcapTex.colorSpace = THREE.SRGBColorSpace;
-  return matcapTex;
-}
+// They get a fixed soft-studio look baked into vertex colours (an unlit
+// material: no lights, textures or environment involved), so they read as
+// matte plastic and wood on every device and in both quality modes.
+const KEY_LIGHT = new THREE.Vector3(-0.45, 0.8, 0.55).normalize();
 export function viewModelLook(root, night = false) {
+  const n = new THREE.Vector3();
+  const c = new THREE.Color();
+  root.updateMatrixWorld(true);
   root.traverse((o) => {
     if (!o.isMesh) return;
-    const color = o.material.color.clone().multiplyScalar(night ? 0.55 : 0.85);
-    o.material = new THREE.MeshMatcapMaterial({ color, matcap: matcap() });
+    const base = o.material.color.clone().multiplyScalar(night ? 0.6 : 0.9);
+    const geo = o.geometry.clone();
+    const normals = geo.attributes.normal;
+    const colors = new Float32Array(normals.count * 3);
+    const rot = new THREE.Matrix3().getNormalMatrix(o.matrix);
+    for (let i = 0; i < normals.count; i++) {
+      n.fromBufferAttribute(normals, i).applyMatrix3(rot).normalize();
+      const k = 0.45 + 0.55 * Math.max(0, n.dot(KEY_LIGHT)) + 0.08 * Math.max(0, n.y);
+      c.copy(base).multiplyScalar(k);
+      colors.set([c.r, c.g, c.b], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    o.geometry = geo;
+    o.material = new THREE.MeshBasicMaterial({ vertexColors: true });
     o.castShadow = false;
   });
 }

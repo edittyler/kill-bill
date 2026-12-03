@@ -193,6 +193,8 @@ function buildMirror(d) {
     multisample: 0,
     clipBias: 0.003,
   });
+  // 8-bit target: half-float colour targets aren't renderable on some iPads.
+  glass.getRenderTarget().texture.type = THREE.UnsignedByteType;
   const update = glass.onBeforeRender;
   glass.onBeforeRender = function (renderer, scene, camera, ...rest) {
     if (mirrorBusy || scene.overrideMaterial || !camera.isPerspectiveCamera) return;

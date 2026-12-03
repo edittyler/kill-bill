@@ -131,8 +131,8 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   const midY = S.bottomY / 2;
 
   // Top landing (solid block down to the bottom) and bottom landing floor.
-  box(g, S.topEnd - S.x0, 12.5, width, '#3a3a3c', (S.x0 + S.topEnd) / 2, -6.25, zMid);
-  box(g, S.x1 - S.bottomStart, 0.5, width, '#3a3a3c', (S.bottomStart + S.x1) / 2, S.bottomY - 0.25, zMid);
+  box(g, S.topEnd - S.x0, 12.5, width, '#55575c', (S.x0 + S.topEnd) / 2, -6.25, zMid);
+  box(g, S.x1 - S.bottomStart, 0.5, width, '#55575c', (S.bottomStart + S.x1) / 2, S.bottomY - 0.25, zMid);
 
   // Steps: white treads with dark nosings, dark risers.
   const stepRun = run / S.steps;
@@ -140,7 +140,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   for (let i = 0; i < S.steps; i++) {
     const top = -(i + 1) * stepRise;
     const x = S.topEnd + stepRun * (i + 0.5);
-    box(g, stepRun, top - S.bottomY + 0.5, width, '#2b2b2e', x, (top + S.bottomY - 0.5) / 2, zMid);
+    box(g, stepRun, top - S.bottomY + 0.5, width, '#4a4c51', x, (top + S.bottomY - 0.5) / 2, zMid);
     box(g, stepRun - 0.12, 0.04, width - 0.1, '#e6e6e2', x + 0.04, top + 0.02, zMid);
     box(g, 0.14, 0.06, width - 0.1, '#4a4c50', x - stepRun / 2 + 0.07, top + 0.03, zMid);
   }
@@ -170,7 +170,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   shape.lineTo(S.x1, H0);
   shape.lineTo(S.x0, H0);
   const dadoGeo = new THREE.ShapeGeometry(shape);
-  const dadoMat = mat('#1c1c1e', { side: THREE.DoubleSide });
+  const dadoMat = mat('#6b6e73', { side: THREE.DoubleSide }); // charcoal, not black: reads as paint in Low quality too
   const wood = mat('#c98c4a', { roughness: 0.45 });
   const steel = mat('#9a9ea3', { metalness: 0.7, roughness: 0.35 });
   for (const [z, face] of [
@@ -201,7 +201,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
 
   // Murals.
   decal(g, tex.ufo, 4.2, 4.6, S.x0 + 0.03, 8.0, zMid, Math.PI / 2);
-  box(g, 0.03, dado, width, '#1c1c1e', S.x0 + 0.03, dado / 2, zMid);
+  box(g, 0.03, dado, width, '#6b6e73', S.x0 + 0.03, dado / 2, zMid);
   decal(g, farFromOrdinary(), 7.6, 4.75, 37.6, 4.9, S.zS - 0.05, Math.PI);
   decal(g, secondFloor(tex['vagrants-logo-white']?.image), 6.4, 3.2, 47.8, S.bottomY + 6.6, S.zN + 0.05, 0);
 

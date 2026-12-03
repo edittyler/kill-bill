@@ -109,3 +109,10 @@ body.has-tool .slot.tool { display: block; }
 body.has-tool #buttons button.tool { display: block; }
 
 button.small { font-size: 13px; padding: 7px 14px; margin-top: 10px; background: rgba(255,255,255,0.12); color: var(--ink); }
+
+/* Breathing room around the big buttons on the menu/pause and end cards, so
+   the text that follows doesn't crowd them. */
+.card > button:not(.small) { margin: 4px 0 22px; }
+.card > #again { margin: 14px 0 0; }
+#loading { margin: -12px 0 14px; }
+.card > button.small { margin-top: 14px; }

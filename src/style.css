@@ -116,3 +116,13 @@ button.small { font-size: 13px; padding: 7px 14px; margin-top: 10px; background:
 .card > #again { margin: 14px 0 0; }
 #loading { margin: -12px 0 14px; }
 .card > button.small { margin-top: 14px; }
+
+/* Phones only: let the menu and end cards scroll when they're taller than
+   the screen (a full leaderboard). Auto margins centre the card when it
+   fits and pin it to the top when it doesn't, so nothing gets cut off. */
+@media (max-width: 600px), (max-height: 500px) {
+  #menu, #end { display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #menu .card, #end .card { margin: auto 0; flex-shrink: 0; }
+  #menu.hidden, #end[hidden] { display: none; }
+}

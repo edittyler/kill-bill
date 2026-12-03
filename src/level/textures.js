@@ -269,6 +269,58 @@ function shade(hex, l) {
   return `#${c.getHexString()}`;
 }
 
+// Red Persian-style kilim (Edit Suite photos): brick-red field, a stepped
+// blue/rose medallion, rows of small cream-and-navy motifs and a stepped
+// border with tassels at the short ends. Drawn for a 5 x 7 ft rug.
+function kilimRed() {
+  const [c, g] = canvas(512, 716);
+  const W = 512;
+  const H = 716;
+  g.fillStyle = '#a8322a';
+  g.fillRect(0, 0, W, H);
+  const step = (cx, cy, rx, ry, color, n = 6) => {
+    g.fillStyle = color;
+    for (let i = 0; i < n; i++) {
+      const w = rx * (1 - i / n);
+      const h = ry / n;
+      g.fillRect(cx - w, cy - ry + i * h, w * 2, h + 1);
+      g.fillRect(cx - w, cy + ry - (i + 1) * h, w * 2, h + 1);
+    }
+  };
+  step(W / 2, H / 2, 210, 300, '#2c3f78', 9);
+  step(W / 2, H / 2, 175, 255, '#d8877a', 9);
+  step(W / 2, H / 2, 140, 210, '#a8322a', 9);
+  step(W / 2, H / 2, 95, 150, '#3a5a9a', 8);
+  step(W / 2, H / 2, 55, 90, '#efe2cc', 7);
+  step(W / 2, H / 2, 28, 45, '#1f2a4a', 5);
+  // Small motifs in the field corners.
+  for (const [x, y] of [[90, 120], [422, 120], [90, 596], [422, 596], [70, 358], [442, 358]]) {
+    step(x, y, 26, 16, '#efe2cc', 3);
+    step(x, y, 13, 8, '#1f2a4a', 2);
+  }
+  // Stepped border.
+  g.fillStyle = '#1f2a4a';
+  g.fillRect(0, 0, W, 26);
+  g.fillRect(0, H - 26, W, 26);
+  g.fillRect(0, 0, 26, H);
+  g.fillRect(W - 26, 0, 26, H);
+  g.fillStyle = '#d8877a';
+  for (let x = 30; x < W - 30; x += 40) {
+    g.fillRect(x, 30, 20, 12);
+    g.fillRect(x, H - 42, 20, 12);
+  }
+  for (let y = 50; y < H - 50; y += 40) {
+    g.fillRect(30, y, 12, 20);
+    g.fillRect(W - 42, y, 12, 20);
+  }
+  g.fillStyle = '#e9ddc6';
+  for (let x = 2; x < W; x += 6) {
+    g.fillRect(x, 0, 2, 8);
+    g.fillRect(x, H - 8, 2, 8);
+  }
+  return finish(c);
+}
+
 function kilim() {
   const [c, g] = canvas(512, 512);
   const colors = ['#c23b2c', '#e9b13b', '#2a6f8f', '#3c3c3c', '#3f8a55', '#d9734a'];
@@ -368,6 +420,29 @@ function art(seed, dark) {
   return finish(c);
 }
 
+// The old wooden console TV's new screen: our number and address.
+function addressScreen() {
+  const [c, g] = canvas(640, 320);
+  const grad = g.createLinearGradient(0, 0, 0, 320);
+  grad.addColorStop(0, '#f4f7fb');
+  grad.addColorStop(1, '#dde6f0');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 640, 320);
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#d0213f';
+  g.font = '900 74px system-ui, sans-serif';
+  g.fillText('857-400-8870', 320, 104);
+  g.font = '800 46px system-ui, sans-serif';
+  g.fillText('230 SOMERVILLE AVE', 320, 162);
+  g.font = '800 33px system-ui, sans-serif';
+  g.fillText('SOMERVILLE, MASSACHUSETTS', 320, 210);
+  g.font = 'italic 38px "Brush Script MT", "Segoe Script", cursive';
+  g.fillStyle = '#c42a3f';
+  g.fillText('\u201Cit\u2019s gonna be great!\u201D', 320, 272);
+  return finish(c);
+}
+
 function blankTv() {
   const [c, g] = canvas(256, 144);
   const grad = g.createLinearGradient(0, 0, 256, 144);
@@ -401,7 +476,7 @@ const IMAGE_DECOR = [
   ...['goat', 'publics', 'smallbw', 'whitemtn', 'madeback', 'cat', 'goldframe', 'plaque1', 'plaque2', 'woman', 'face', 'tvleft', 'tvright'].map((n) => [`m-${n}`, `meeting/${n}.jpg`]),
   ['m-figure1', 'meeting/figure1.png'],
   // West wing and small-office art, straightened from the office photos.
-  ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong', 'palm-print', 'corkboard'].map((n) => [n, `west/${n}.jpg`]),
+  ...['poster-attention', 'poster-normal', 'poster-caretaker', 'poster-english', 'poster-honeydew', 'paint-diptych', 'paint-clown', 'paint-dark', 'paint-desert', 'newport', 'bluephoto1', 'bluephoto2', 'elect-women', 'gong', 'palm-print', 'corkboard', 'paint-cactus'].map((n) => [n, `west/${n}.jpg`]),
   ['moose', 'west/moose.png'],
   ['castle', 'west/castle.png'],
   ['surfsup', 'west/surfsup.jpg'],
@@ -410,6 +485,11 @@ const IMAGE_DECOR = [
   ['vagrants-tv', 'west/vagrants-tv.jpg'],
   ...['cluster-left', 'cluster-mid', 'cluster-right', 'cluster-hall'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
   ['m-figure2', 'meeting/figure2.png'],
+  // Kitchen gallery wall and big-table wall, straightened from the kitchen photos.
+  ...'ABCDEFGHIJKLMNO'.split('').map((n) => [`lino-${n}`, `kitchen/lino-${n}.jpg`]),
+  ['polaroids', 'kitchen/polaroids.jpg'],
+  ['flowers-wall-left', 'kitchen/flowers-wall-left.png'],
+  ['flowers-wall-right', 'kitchen/flowers-wall-right.png'],
 ];
 
 export async function loadTextures() {
@@ -441,6 +521,7 @@ export async function loadTextures() {
     woodLight: woodPlanks('#cdbfae', 5),
     concrete: concrete(),
     kilim: kilim(),
+    kilimRed: kilimRed(),
     zebra: zebra(),
     geo: geo(),
     stripe: stripe(),
@@ -502,6 +583,7 @@ export async function loadTextures() {
     moose: moose(),
     gong: gong(),
     tv: blankTv(),
+    'address-screen': addressScreen(),
     art1: art(1, false),
     art2: art(2, true),
     art3: art(3, false),

@@ -70,24 +70,85 @@ function buildWall(w, opts = {}) {
       const cx = (o.a + o.b) / 2;
       if (o.kind === 'door' || o.kind === 'closeddoor') {
         addBox(frame, ow, H - DOOR_TOP, t, w.style === 'glass' ? mat('#121212', { roughness: 0.5 }) : wallMat, cx, DOOR_TOP, 0);
-        if (o.kind === 'closeddoor') {
-          const door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.color || (o.label === 'EXIT' ? '#ecebe6' : '#8a5a36')), cx, 0, 0);
-          if (o.glazed) {
-            // Full-height glass panel (call booth doors).
-            addBox(frame, ow - 0.7, DOOR_TOP - 1.4, t * 0.72, mat('#cfe3ea', { roughness: 0.05, transparent: true, opacity: 0.28, depthWrite: false }), cx, 0.8, 0);
+        if (o.label) {
+          const signMat = new THREE.MeshBasicMaterial({ map: signTexture(o.label, o.label === 'EXIT' ? '#b3261e' : '#2f3b45') });
+          for (const s of [-1, 1]) {
+            const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), signMat);
+            sign.position.set(cx, DOOR_TOP + 0.6, s * (t / 2 + 0.05));
+            if (s < 0) sign.rotation.y = Math.PI;
+            frame.add(sign);
           }
+        }
+        if (w.style === 'glass' && o.kind === 'door') {
+          // Black steel glass door standing open into the room (Edit Suite photos).
+          const lw = Math.min(ow - 0.2, 3.0);
+          const hinge = new THREE.Group();
+          hinge.position.set(o.b - 0.08, 0, t / 2 + 0.05);
+          hinge.rotation.y = (o.swing ?? 80) * Math.PI / 180;
+          frame.add(hinge);
+          const steel = mat('#121212', { roughness: 0.5 });
+          for (const x of [-0.06, -lw + 0.06]) addBox(hinge, 0.12, DOOR_TOP - 0.05, 0.12, steel, x, 0, 0);
+          for (const y of [0, 2.6, 4.9, DOOR_TOP - 0.17]) addBox(hinge, lw, 0.12, 0.12, steel, -lw / 2, y, 0);
+          addBox(hinge, lw - 0.2, DOOR_TOP - 0.3, 0.04, mat('#bcd3d6', { transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }), -lw / 2, 0.12, 0);
+          addBox(hinge, 0.06, 0.9, 0.06, mat('#b8b8b8', { metalness: 0.8, roughness: 0.3 }), -lw + 0.22, 3.0, 0.1);
+        }
+        if (o.kind === 'closeddoor') {
+          let door;
+          if (o.glazed || o.panel) {
+            // Booth doors from the photos: white painted stiles and rails with
+            // either a full glass pane (pleated shade over the top) or two
+            // raised panels, a white casing around the opening and black knobs.
+            const white = mat(o.color || '#f2f1ec', { roughness: 0.6 });
+            const dw = ow - 0.12;
+            const dt = t * 0.45;
+            const stile = 0.32;
+            const top = 0.4;
+            const bottom = 0.55;
+            for (const s of [-1, 1]) addBox(frame, stile, DOOR_TOP, dt, white, cx + s * (dw / 2 - stile / 2), 0, 0);
+            door = addBox(frame, dw - 2 * stile, top, dt, white, cx, DOOR_TOP - top, 0);
+            addBox(frame, dw - 2 * stile, bottom, dt, white, cx, 0, 0);
+            const inW = dw - 2 * stile;
+            const inH = DOOR_TOP - top - bottom;
+            if (o.glazed) {
+              addBox(frame, inW, inH, 0.03, mat('#cfe3ea', { roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false }), cx, bottom, 0);
+              // Pleated shade pulled down over the top third, on the inside face.
+              // (The wall's local -z side is the booth's inside.)
+              const shadeH = inH * 0.12;
+              const pleat = mat('#ece8df', { roughness: 0.9 });
+              const n = Math.round(shadeH / 0.045);
+              for (let k = 0; k < n; k++) {
+                const pl = addBox(frame, inW - 0.04, 0.048, 0.025, pleat, cx, DOOR_TOP - top - (k + 1) * (shadeH / n), -(dt / 2 + 0.02));
+                pl.rotation.x = k % 2 ? 0.3 : -0.3;
+              }
+              addBox(frame, inW - 0.02, 0.04, 0.05, mat('#bdbab2'), cx, DOOR_TOP - top - shadeH - 0.04, -(dt / 2 + 0.03));
+            } else {
+              addBox(frame, inW, inH, dt * 0.6, white, cx, bottom, 0);
+              for (const s of [-1, 1]) {
+                for (const [py, ph] of [[bottom + 0.3, inH * 0.42], [bottom + inH * 0.5 + 0.1, inH * 0.42]]) {
+                  addBox(frame, inW - 0.3, ph, 0.03, mat('#f6f5f1', { roughness: 0.55 }), cx, py, s * (dt * 0.3 + 0.02));
+                }
+              }
+            }
+            // Casing around the opening, both faces.
+            const casing = mat('#f4f3ee', { roughness: 0.6 });
+            for (const s of [-1, 1]) {
+              for (const sx of [-1, 1]) addBox(frame, 0.22, DOOR_TOP + 0.22, 0.06, casing, cx + sx * (ow / 2 + 0.05), 0, s * (t / 2 + 0.03));
+              addBox(frame, ow + 0.54, 0.22, 0.06, casing, cx, DOOR_TOP, s * (t / 2 + 0.03));
+            }
+            const knob = mat('#151515', { metalness: 0.4, roughness: 0.45 });
+            for (const s of [-1, 1]) {
+              const k = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), knob);
+              k.position.set(cx + dw / 2 - stile / 2, 3.2, s * (dt / 2 + 0.12));
+              frame.add(k);
+              addBox(frame, 0.05, 0.05, 0.12, knob, cx + dw / 2 - stile / 2, 3.175, s * (dt / 2 + 0.06));
+            }
+            door.userData.door = true;
+            continue;
+          }
+          door = addBox(frame, ow - 0.1, DOOR_TOP, t * 0.6, mat(o.color || (o.label === 'EXIT' ? '#ecebe6' : '#8a5a36')), cx, 0, 0);
           door.userData.door = true;
           // Handles on both faces.
           for (const s of [-1, 1]) addBox(frame, 0.1, 0.1, 0.25, mat('#c9c9c9', { metalness: 0.8, roughness: 0.3 }), cx + ow * 0.35, 3.3, s * (t * 0.3 + 0.1));
-          if (o.label) {
-            const signMat = new THREE.MeshBasicMaterial({ map: signTexture(o.label, o.label === 'EXIT' ? '#b3261e' : '#2f3b45') });
-            for (const s of [-1, 1]) {
-              const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), signMat);
-              sign.position.set(cx, DOOR_TOP + 0.6, s * (t / 2 + 0.05));
-              if (s < 0) sign.rotation.y = Math.PI;
-              frame.add(sign);
-            }
-          }
         }
       } else if (o.kind === 'window') {
         addBox(frame, ow, WINDOW_SILL, t, wallMat, cx, 0, 0);

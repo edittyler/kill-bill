@@ -443,6 +443,31 @@ function addressScreen() {
   return finish(c);
 }
 
+// "*Flower Power*" in big red-orange retro script (production floor wall).
+function flowerPower() {
+  const [c, g] = canvas(1024, 460);
+  g.clearRect(0, 0, 1024, 460);
+  g.fillStyle = '#e8461f';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = 'italic 900 170px "Cooper Black", Georgia, serif';
+  g.save();
+  g.translate(512, 130);
+  g.rotate(-0.06);
+  g.fillText('Flower', 0, 0);
+  g.restore();
+  g.save();
+  g.translate(540, 320);
+  g.rotate(-0.06);
+  g.fillText('Power', 0, 0);
+  g.restore();
+  g.font = '900 120px system-ui, sans-serif';
+  g.fillText('*', 120, 330);
+  g.fillText('*', 900, 120);
+  g.fillText('*', 930, 380);
+  return finish(c);
+}
+
 function blankTv() {
   const [c, g] = canvas(256, 144);
   const grad = g.createLinearGradient(0, 0, 256, 144);
@@ -483,6 +508,7 @@ const IMAGE_DECOR = [
   ['ufo', 'west/ufo.jpg'],
   ['vagrants-logo-white', 'west/vagrants-logo-white.png'],
   ['vagrants-tv', 'west/vagrants-tv.jpg'],
+  ['flowers-green', 'flowers/cluster-green.png'],
   ...['cluster-left', 'cluster-mid', 'cluster-right', 'cluster-hall'].map((n) => [`flowers-${n.slice(8)}`, `flowers/${n}.png`]),
   ['m-figure2', 'meeting/figure2.png'],
   // Kitchen gallery wall and big-table wall, straightened from the kitchen photos.
@@ -584,6 +610,7 @@ export async function loadTextures() {
     gong: gong(),
     tv: blankTv(),
     'address-screen': addressScreen(),
+    'flower-power': flowerPower(),
     art1: art(1, false),
     art2: art(2, true),
     art3: art(3, false),

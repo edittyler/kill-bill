@@ -398,6 +398,103 @@ function aeronChair() {
   return g;
 }
 
+// Cherry bookcase with sliding doors below and open shelves above (the
+// production-floor divider units). Front faces +z. kind: 'merch' | 'stuff'.
+let teeTex = null;
+function teeTexture() {
+  if (teeTex) return teeTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#141414';
+  g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#ff3d9a';
+  g.font = 'italic 900 52px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('VAGRANTS', 128, 120);
+  g.fillStyle = '#f2d23a';
+  g.font = '700 22px system-ui, sans-serif';
+  g.fillText('FILMS HIT DIFFERENT', 128, 160);
+  teeTex = new THREE.CanvasTexture(c);
+  teeTex.colorSpace = THREE.SRGBColorSpace;
+  return teeTex;
+}
+function cherryCase(g, x, z, w, d, h, kind, flip) {
+  const cherry = mat('#9a5a32', { roughness: 0.5 });
+  const inner = mat('#8a4e2a', { roughness: 0.6 });
+  const s = flip ? -1 : 1; // which way the front faces (+z or -z)
+  const fz = z + s * (d / 2);
+  box(g, 0.06, h, d, cherry, x - w / 2 + 0.03, 0, z);
+  box(g, 0.06, h, d, cherry, x + w / 2 - 0.03, 0, z);
+  box(g, w, 0.06, d, cherry, x, h - 0.06, z);
+  box(g, w - 0.12, h - 0.1, 0.04, inner, x, 0.05, z - s * (d / 2 - 0.03));
+  box(g, w - 0.12, 0.08, d - 0.06, cherry, x, 0, z);
+  // Sliding doors on the lower third.
+  const doorH = h * 0.3;
+  for (const dx of [-w / 4, w / 4]) {
+    box(g, w / 2 - 0.1, doorH, 0.04, cherry, x + dx, 0.12, fz - s * 0.04);
+    const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), mat('#c8c8c8', { metalness: 0.8 }));
+    pull.rotation.x = Math.PI / 2;
+    pull.position.set(x + dx + (dx < 0 ? w / 4 - 0.25 : -w / 4 + 0.25), 0.12 + doorH * 0.5, fz - s * 0.01);
+    g.add(pull);
+  }
+  box(g, w - 0.12, 0.04, 0.03, '#c8c8c8', x, 0.12 + doorH, fz - s * 0.02, { metalness: 0.8 });
+  const shelves = [0.12 + doorH + 0.05, 0.12 + doorH + (h - doorH) * 0.33, 0.12 + doorH + (h - doorH) * 0.64];
+  for (const y of shelves) box(g, w - 0.12, 0.06, d - 0.08, cherry, x, y, z);
+  let seed = Math.round((x * 13 + z * 7) * 10) >>> 0;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const front = (o) => fz - s * o;
+  shelves.forEach((y, i) => {
+    const top = y + 0.06;
+    if (kind === 'merch') {
+      if (i === 2) {
+        // Black caps along the top shelf, plus a framed tee on display.
+        for (let k = 0; k < 4; k++) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(k % 3 === 2 ? '#e9e6df' : '#141414'));
+          cap.position.set(x - w / 2 + 0.45 + k * 0.55, top, front(0.45));
+          g.add(cap);
+          box(g, 0.32, 0.03, 0.22, k % 3 === 2 ? '#e9e6df' : '#141414', x - w / 2 + 0.45 + k * 0.55, top, front(0.2));
+        }
+      } else if (i === 1) {
+        const tee = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), new THREE.MeshStandardMaterial({ map: teeTexture(), roughness: 0.9 }));
+        tee.position.set(x + w / 4, top + 0.6, front(0.35));
+        if (flip) tee.rotation.y = Math.PI;
+        g.add(tee);
+        for (let k = 0; k < 2; k++) box(g, 0.7, 0.35, 0.6, k ? '#ece7dc' : '#141414', x - w / 4 + (k - 0.5) * 0.8, top, front(0.45));
+      } else {
+        // Stacks of folded tees in black and cream.
+        for (let k = 0; k < 4; k++) box(g, 0.75, 0.22 + r() * 0.2, 0.7, ['#141414', '#ece7dc', '#2b2b2b', '#c9c2b2'][k], x - w / 2 + 0.55 + k * 0.95, top, front(0.45));
+      }
+    } else {
+      if (i === 0) {
+        // A run of yellow-spined books and binders.
+        let bx = x - w / 2 + 0.2;
+        let n = 0;
+        while (bx < x + w / 2 - 0.4) {
+          const bw = 0.1 + r() * 0.08;
+          box(g, bw, 0.8 + r() * 0.25, 0.75, n % 7 === 0 ? '#1a1a1a' : n % 5 === 0 ? '#c43c2c' : '#e7c23a', bx + bw / 2, top, front(0.5));
+          bx += bw + 0.01;
+          n++;
+        }
+      } else if (i === 1) {
+        box(g, 0.9, 0.3, 0.7, '#1c1c1c', x - w / 4, top, front(0.45));
+        box(g, 1.2, 0.18, 0.8, '#ece7dc', x + w / 4, top, front(0.45));
+        for (let k = 0; k < 5; k++) box(g, 0.18, 0.45, 0.25, '#f0c419', x + w / 4 - 0.5 + k * 0.2, top + 0.18, front(0.4));
+      } else {
+        // Cameras: polaroids and old film cameras along the top shelf.
+        for (let k = 0; k < 5; k++) {
+          box(g, 0.42, 0.32, 0.32, k % 2 ? '#2a2a2a' : '#e9e6df', x - w / 2 + 0.5 + k * 0.78, top, front(0.4));
+          const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 12), mat('#111'));
+          lens.rotation.x = Math.PI / 2;
+          lens.position.set(x - w / 2 + 0.5 + k * 0.78, top + 0.16, front(0.22));
+          g.add(lens);
+        }
+      }
+    }
+  });
+}
+
 const B = {
   box(f) {
     const g = new THREE.Group();
@@ -1398,6 +1495,222 @@ const B = {
     return g;
   },
 
+  // The production-floor divider: two pairs of back-to-back cherry bookcases
+  // with a tall black pedestal at each end. Long axis along local x; the
+  // merchandise faces -z (the lounge side), books and cameras face +z.
+  divider(f) {
+    const g = new THREE.Group();
+    const caseW = (f.w - 2 * 1.4) / 2;
+    const d = 1.3;
+    const h = f.h || 5.6;
+    for (const i of [0, 1]) {
+      const x = -f.w / 2 + 1.4 + caseW * (i + 0.5);
+      cherryCase(g, x, -d / 2, caseW, d, h, 'merch', true);
+      cherryCase(g, x, d / 2, caseW, d, h, 'stuff', false);
+    }
+    for (const sx of [-1, 1]) box(g, 1.3, 3.6, 2.4, '#1b1b1d', sx * (f.w / 2 - 0.7), 0, 0, { roughness: 0.6 });
+    return g;
+  },
+
+  // White drawer island with a butcher-block top (the entrance desk), with a
+  // pink "Flower Power" show card standing on it. Front faces +z.
+  island(f) {
+    const g = new THREE.Group();
+    const W = f.w;
+    const D = f.d;
+    const H = f.h || 3.1;
+    box(g, W, H - 0.15, D, '#f4f3ef', 0, 0, 0, { roughness: 0.5 });
+    box(g, W + 0.06, 0.15, D + 0.06, '#b5773e', 0, H - 0.15, 0, { roughness: 0.45 });
+    const cols = 2;
+    const rows = 3;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const dx = -W / 2 + (W / cols) * (c + 0.5);
+      const dy = 0.15 + ((H - 0.4) / rows) * r;
+      box(g, W / cols - 0.08, (H - 0.4) / rows - 0.06, 0.03, '#fbfaf7', dx, dy, D / 2 + 0.01, { roughness: 0.5 });
+      box(g, W / cols * 0.5, 0.05, 0.05, '#151515', dx, dy + (H - 0.4) / rows - 0.25, D / 2 + 0.04);
+    }
+    if (f.sign) {
+      box(g, 1.5, 1.9, 0.06, '#e2556b', -W / 2 + 0.9, H, -D / 2 + 0.35);
+      const fl = new THREE.Mesh(new THREE.CircleGeometry(0.45, 5), mat('#f6c7cf'));
+      fl.position.set(-W / 2 + 0.9, H + 0.85, -D / 2 + 0.39);
+      g.add(fl);
+      const ctr = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), mat('#e2556b'));
+      ctr.position.set(-W / 2 + 0.9, H + 0.85, -D / 2 + 0.4);
+      g.add(ctr);
+    }
+    return g;
+  },
+
+  // Open cherry bookcase (beside the entrance desk). Front faces +z.
+  openshelf(f) {
+    const g = new THREE.Group();
+    const cherry = mat('#9a5a32', { roughness: 0.5 });
+    const W = f.w;
+    const D = f.d;
+    const H = f.h;
+    for (const sx of [-1, 1]) box(g, 0.08, H, D, cherry, sx * (W / 2 - 0.04), 0, 0);
+    box(g, W, 0.08, D, cherry, 0, H - 0.08, 0);
+    box(g, W - 0.16, H, 0.04, '#8a4e2a', 0, 0, -D / 2 + 0.02);
+    for (let i = 0; i < 4; i++) box(g, W - 0.16, 0.06, D - 0.05, cherry, 0, 0.1 + (i * (H - 0.3)) / 3, 0);
+    box(g, 1.2, 0.06, 0.5, '#1a1a1a', -0.6, 0.1 + (H - 0.3) / 3 + 0.06, 0.1);
+    for (let k = 0; k < 3; k++) box(g, 0.8, 0.05, 0.6, ['#e9e6df', '#d23a3a', '#2b5f8a'][k], 0.5, 0.1 + (2 * (H - 0.3)) / 3 + 0.06 + k * 0.05, 0);
+    return g;
+  },
+
+  // Mid-century lounge chair: walnut frame with flat arms and a seat and
+  // back cushion. Front faces +z.
+  loungechair(f) {
+    const g = new THREE.Group();
+    const wood = mat('#6b3f24', { roughness: 0.5 });
+    const cush = f.c || '#b9bcbf';
+    for (const sx of [-1, 1]) {
+      tubeTo(g, [sx * 0.95, 0, 0.75], [sx * 0.95, 1.95, 0.6], 0.06, wood, 6);
+      tubeTo(g, [sx * 0.95, 0, -0.8], [sx * 0.95, 1.55, -0.6], 0.06, wood, 6);
+      box(g, 0.18, 0.08, 1.9, wood, sx * 0.95, 1.95, -0.05);
+      tubeTo(g, [sx * 0.95, 1.95, -0.95], [sx * 0.9, 2.9, -1.25], 0.06, wood, 6);
+    }
+    box(g, 1.7, 0.1, 1.5, wood, 0, 1.0, 0);
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(1.75, 0.45, 1.6, 3, 0.12), mat(cush, { roughness: 0.9 }));
+    seat.position.set(0, 1.32, 0.05);
+    g.add(seat);
+    const back = new THREE.Mesh(new RoundedBoxGeometry(1.7, 1.6, 0.4, 3, 0.12), mat(cush, { roughness: 0.9 }));
+    back.position.set(0, 2.2, -0.85);
+    back.rotation.x = -0.28;
+    g.add(back);
+    return g;
+  },
+
+  // Butcher-block electric standing desk on a black frame with casters and a
+  // big black monitor (or two). Sitter on the +z side.
+  standdesk(f) {
+    const g = new THREE.Group();
+    const W = f.w;
+    const D = f.d;
+    const h = f.h || 2.5;
+    const blk = mat('#1b1b1d', { roughness: 0.5 });
+    box(g, W, 0.1, D, f.c || '#d9b07a', 0, h - 0.1, 0, { roughness: 0.5 });
+    for (const sx of [-1, 1]) {
+      box(g, 0.18, h - 0.1, 0.18, blk, sx * (W / 2 - 0.4), 0, 0);
+      box(g, 0.14, 0.1, D - 0.2, blk, sx * (W / 2 - 0.4), 0.15, 0);
+      for (const sz of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), blk);
+        w.position.set(sx * (W / 2 - 0.4), 0.07, sz * (D / 2 - 0.15));
+        g.add(w);
+      }
+    }
+    box(g, W - 0.8, 0.12, 0.12, blk, 0, h - 0.3, -D / 4);
+    const screens = f.screens ?? 1;
+    for (let i = 0; i < screens; i++) {
+      const x = screens === 1 ? 0 : (i - (screens - 1) / 2) * 1.9;
+      box(g, 0.45, 0.04, 0.35, '#2a2a2a', x, h, -D / 4);
+      box(g, 0.1, 0.75, 0.08, '#2a2a2a', x, h, -D / 4 - 0.05);
+      box(g, 1.85, 1.1, 0.08, '#111', x, h + 0.55, -D / 4);
+      const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.0), mat('#1a2332', { emissive: '#16263a', emissiveIntensity: 0.6, roughness: 0.2 }));
+      sc.position.set(x, h + 1.1, -D / 4 + 0.05);
+      g.add(sc);
+    }
+    box(g, 1.2, 0.04, 0.4, '#2a2a2a', 0, h, D / 6);
+    if (f.lamp) {
+      cyl(g, 0.12, 0.14, 0.03, '#c8c8c8', W / 2 - 0.5, h, -D / 4, 12, { metalness: 0.7 });
+      cyl(g, 0.02, 0.02, 0.6, '#c8c8c8', W / 2 - 0.5, h, -D / 4, 6, { metalness: 0.7 });
+      cyl(g, 0.2, 0.12, 0.15, '#d9dde2', W / 2 - 0.5, h + 0.6, -D / 4, 14, { transparent: true, opacity: 0.6 });
+    }
+    return g;
+  },
+
+  // Tall black free-standing arched floor mirror, leaning back a little on
+  // two legs that prop off the back of the frame to the floor. The frame
+  // stands at local +z, the leg feet at -z; front faces +z.
+  archmirror(f) {
+    const g = new THREE.Group();
+    const W = f.w || 2.4;
+    const H = f.h || 6.2;
+    const tilt = 0.14;
+    const lean = new THREE.Group();
+    lean.rotation.x = -tilt;
+    lean.position.z = 0.55;
+    g.add(lean);
+    const shape = new THREE.Shape();
+    shape.moveTo(-W / 2, 0);
+    shape.lineTo(W / 2, 0);
+    shape.lineTo(W / 2, H - W / 2);
+    shape.absarc(0, H - W / 2, W / 2, 0, Math.PI, false);
+    shape.lineTo(-W / 2, 0);
+    const black = mat('#121212', { roughness: 0.4 });
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false, curveSegments: 24 }), black);
+    frame.position.z = -0.08;
+    lean.add(frame);
+    const inner = new THREE.Shape();
+    const iw = W - 0.18;
+    inner.moveTo(-iw / 2, 0.09);
+    inner.lineTo(iw / 2, 0.09);
+    inner.lineTo(iw / 2, H - W / 2);
+    inner.absarc(0, H - W / 2, iw / 2, 0, Math.PI, false);
+    inner.lineTo(-iw / 2, 0.09);
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(inner, 24), mat('#dfe6ea', { metalness: 0.2, roughness: 0.08, emissive: '#8f9aa3', emissiveIntensity: 0.35 }));
+    glass.position.z = 0.005;
+    lean.add(glass);
+    // Two legs hinged high on the back of the frame, propped to the floor.
+    const hingeY = H * 0.62;
+    for (const sx of [-1, 1]) {
+      const top = [sx * W * 0.3, hingeY * Math.cos(tilt), 0.55 - 0.1 - hingeY * Math.sin(tilt)];
+      tubeTo(g, top, [sx * W * 0.34, 0, -0.6], 0.035, black, 6);
+      box(g, 0.12, 0.05, 0.2, '#121212', sx * W * 0.34, 0, -0.6);
+    }
+    return g;
+  },
+
+  // Little storage area behind the arched mirror (east wall, south end): a
+  // floor over the stairwell's bottom landing, a wall closing it off from
+  // the stairwell, and film gear on wire shelving. Local x = world x (width),
+  // local z = world z (depth); the doorway is on the -x side.
+  storagenook(f) {
+    const g = new THREE.Group();
+    const W = f.w;
+    const D = f.d;
+    box(g, W, 0.5, D, '#bdbab3', 0, -0.5, 0, { roughness: 0.8 });
+    box(g, W, 15.5, 0.3, '#ece8e1', 0, -0.5, -D / 2 - 0.15);
+    // Wire shelving unit against the back (east) wall with boxes and cases.
+    const wire = mat('#b9bcbf', { metalness: 0.7, roughness: 0.4 });
+    const sx = W / 2 - 0.9;
+    for (const dz of [-1.6, 1.6]) for (const dx of [-0.7, 0.7]) cyl(g, 0.04, 0.04, 6.2, wire, sx + dx, 0, dz, 6);
+    for (const y of [0.3, 1.9, 3.5, 5.1]) box(g, 1.5, 0.05, 3.3, wire, sx, y, 0);
+    let seed = 9;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const y of [0.35, 1.95, 3.55, 5.15]) {
+      for (let k = 0; k < 3; k++) {
+        const h = 0.6 + r() * 0.7;
+        const c = ['#b5895a', '#141414', '#c49a68', '#2a2a2a', '#9a6a3e'][Math.floor(r() * 5)];
+        box(g, 1.2, h, 0.9, c, sx, y, -1.1 + k * 1.1);
+      }
+    }
+    // C-stands and a light stand with a softbox.
+    const blk = mat('#1a1a1a', { roughness: 0.5, metalness: 0.3 });
+    for (const [x, z] of [[-0.6, -1.4], [0.1, -1.8]]) {
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        tubeTo(g, [x, 0, z], [x + Math.cos(a) * 0.7, 0.05, z + Math.sin(a) * 0.7], 0.03, wire, 5);
+      }
+      tubeTo(g, [x, 0, z], [x, 6.5, z], 0.035, wire, 6);
+      tubeTo(g, [x, 6.0, z], [x + 1.4, 6.3, z + 0.4], 0.025, wire, 5);
+    }
+    tubeTo(g, [-0.3, 0, 1.4], [-0.3, 5.8, 1.4], 0.04, blk, 6);
+    const soft = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.9, 1.0, 8), mat('#111', { roughness: 0.8 }));
+    soft.rotation.z = Math.PI / 2;
+    soft.position.set(-0.8, 5.9, 1.4);
+    g.add(soft);
+    // Rolled paper backdrop leaning in the corner and a step ladder.
+    tubeTo(g, [-W / 2 + 0.7, 0, D / 2 - 0.5], [-W / 2 + 1.0, 7.5, D / 2 - 0.4], 0.22, mat('#e9e4d8', { roughness: 0.9 }), 12);
+    for (const dx of [-0.5, 0.5]) tubeTo(g, [0.9 + dx, 0, 1.9], [0.9 + dx * 0.6, 4.5, 2.2], 0.04, wire, 5);
+    for (let i = 1; i < 5; i++) box(g, 0.9, 0.05, 0.25, wire, 0.9, i * 0.9, 1.95 + i * 0.06);
+    // A bare bulb so it isn't pitch black back there.
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mat('#fff3d6', { emissive: '#ffe1a8', emissiveIntensity: 1.6 }));
+    bulb.position.set(0, 9.0, 0);
+    g.add(bulb);
+    cyl(g, 0.015, 0.015, 6, '#111', 0, 9.1, 0, 4);
+    return g;
+  },
+
   // Black metal-mesh media console with a wood top.
   console(f) {
     const g = new THREE.Group();
@@ -2041,6 +2354,18 @@ export function footprint(f) {
       return [1.3, 1.3];
     case 'barstool':
       return [1.0, 1.0];
+    case 'divider':
+      return [f.w, 2.6];
+    case 'island':
+    case 'openshelf':
+    case 'standdesk':
+      return [f.w, f.d];
+    case 'loungechair':
+      return [2.1, 2.1];
+    case 'archmirror':
+      return [f.w || 2.4, 1.4];
+    case 'storagenook':
+      return null;
     case 'perfchair':
       return [1.2, 1.2];
     case 'tvconsole':

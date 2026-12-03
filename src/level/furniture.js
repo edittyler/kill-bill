@@ -124,7 +124,7 @@ function basin(g, x, y, z, w, d, depth, color, opts) {
   }
   const drain = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), mat('#2a2a2a', { metalness: 0.6, roughness: 0.4 }));
   drain.rotation.x = -Math.PI / 2;
-  drain.position.set(x, y - depth + t + 0.003, z);
+  drain.position.set(x, y - depth + t + 0.01, z);
   g.add(drain);
 }
 
@@ -279,6 +279,125 @@ function slabGrain() {
   return grainTex.clone();
 }
 
+// Woven Pellicle-style mesh: a fine dark weave you can partly see through.
+let meshTex = null;
+function aeronMesh() {
+  if (!meshTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    x.fillStyle = 'rgba(0,0,0,0)';
+    x.clearRect(0, 0, 64, 64);
+    x.fillStyle = 'rgba(255,255,255,1)';
+    for (let i = 0; i < 64; i += 4) {
+      x.fillRect(i, 0, 2, 64);
+      x.fillRect(0, i, 64, 1.5);
+    }
+    meshTex = new THREE.CanvasTexture(c);
+    meshTex.wrapS = meshTex.wrapT = THREE.RepeatWrapping;
+    meshTex.repeat.set(6, 6);
+  }
+  return new THREE.MeshStandardMaterial({ color: '#141416', alphaMap: meshTex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.8 });
+}
+
+// A closed tube loop through points (frames of the Aeron seat and back).
+function loop(g, pts, r, m) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), true, 'catmullrom', 0.35);
+  const t = new THREE.Mesh(new THREE.TubeGeometry(curve, 72, r, 8, true), m);
+  g.add(t);
+  return curve;
+}
+
+// A mesh panel filling a 4-corner (possibly curved) frame: bilinear patch with
+// an optional sag/bow toward +z (back) or down (seat).
+function patch(g, c00, c10, c11, c01, bow, axis, m, seg = 12) {
+  const geo = new THREE.PlaneGeometry(1, 1, seg, seg);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) + 0.5;
+    const w = pos.getY(i) + 0.5;
+    v.set(0, 0, 0)
+      .addScaledVector(new THREE.Vector3(...c00), (1 - u) * (1 - w))
+      .addScaledVector(new THREE.Vector3(...c10), u * (1 - w))
+      .addScaledVector(new THREE.Vector3(...c11), u * w)
+      .addScaledVector(new THREE.Vector3(...c01), (1 - u) * w);
+    const s = Math.sin(Math.PI * u) * Math.sin(Math.PI * w) * bow;
+    if (axis === 'y') v.y -= s;
+    else v.z += s;
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, m));
+}
+
+// Herman Miller Aeron, Classic: graphite frame, black Pellicle mesh seat and
+// back, the curved back frame wider at the shoulders, the Y-shaped spine,
+// loop arms on posts, tilt housing, gas lift and a five-star base on twin-
+// wheel casters. Sitter faces +z.
+function aeronChair() {
+  const g = new THREE.Group();
+  const frame = mat('#2a2b2e', { roughness: 0.45, metalness: 0.25 });
+  const black = mat('#151517', { roughness: 0.55 });
+  const net = aeronMesh();
+  // Base: five curved spokes and casters.
+  const hubY = 0.42;
+  cyl(g, 0.13, 0.16, 0.16, '#2a2b2e', 0, hubY - 0.08, 0, 14);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + Math.PI / 5;
+    const ex = Math.sin(a) * 1.05;
+    const ez = Math.cos(a) * 1.05;
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, hubY, 0), new THREE.Vector3(ex * 0.55, hubY + 0.04, ez * 0.55), new THREE.Vector3(ex, 0.26, ez));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.06, 6), frame));
+    for (const s of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 12), black);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(ex + Math.cos(a) * s * 0.04, 0.09, ez - Math.sin(a) * s * 0.04);
+      g.add(w);
+    }
+    cyl(g, 0.03, 0.03, 0.12, '#2a2b2e', ex, 0.14, ez, 6);
+  }
+  // Gas lift and tilt housing.
+  cyl(g, 0.06, 0.06, 0.85, '#3a3b3e', 0, hubY, 0, 10, { metalness: 0.5 });
+  cyl(g, 0.09, 0.09, 0.3, '#151517', 0, hubY, 0, 10);
+  box(g, 0.55, 0.22, 0.75, '#1d1e20', 0, 1.25, -0.05);
+  // Seat: frame loop (waterfall front) with sagging mesh.
+  const sy = 1.6;
+  loop(g, [[-0.78, sy, -0.6], [0, sy + 0.02, -0.66], [0.78, sy, -0.6], [0.86, sy, 0.1], [0.72, sy - 0.04, 0.68], [0, sy - 0.1, 0.78], [-0.72, sy - 0.04, 0.68], [-0.86, sy, 0.1]], 0.06, frame);
+  patch(g, [-0.78, sy, -0.58], [0.78, sy, -0.58], [0.7, sy - 0.06, 0.66], [-0.7, sy - 0.06, 0.66], 0.07, 'y', net);
+  box(g, 1.5, 0.1, 1.2, '#1d1e20', 0, sy - 0.2, 0);
+  // Back: tall frame, wider at the shoulders, curved and reclined.
+  const bz = (y) => -0.72 - (y - sy) * 0.18 - Math.sin(((y - sy) / 2.3) * Math.PI) * 0.06;
+  const pts = [];
+  for (const [x, y] of [[-0.55, sy + 0.25], [-0.68, sy + 0.9], [-0.82, sy + 1.7], [-0.75, sy + 2.25], [0, sy + 2.38], [0.75, sy + 2.25], [0.82, sy + 1.7], [0.68, sy + 0.9], [0.55, sy + 0.25], [0, sy + 0.15]]) {
+    pts.push([x, y, bz(y) + Math.abs(x) * 0.18]);
+  }
+  loop(g, pts, 0.065, frame);
+  const bq = (x, y) => [x, y, bz(y) + Math.abs(x) * 0.18];
+  patch(g, bq(-0.6, sy + 0.25), bq(0.6, sy + 0.25), bq(0.74, sy + 2.25), bq(-0.74, sy + 2.25), -0.08, 'z', net);
+  // Y spine from the seat's back to the back frame.
+  tubeTo(g, [0, 1.35, -0.4], [0, sy + 0.05, bz(sy + 0.05) - 0.1], 0.09, frame, 8);
+  for (const sx of [-1, 1]) tubeTo(g, [0, sy + 0.05, bz(sy + 0.05) - 0.1], [sx * 0.5, sy + 0.3, bz(sy + 0.3) + 0.05], 0.06, frame, 8);
+  // Lumbar pad across the lower back.
+  const lum = box(g, 1.05, 0.28, 0.08, '#1d1e20', 0, sy + 0.6, bz(sy + 0.74) + 0.12);
+  lum.rotation.x = -0.18;
+  // Loop arms: posts rising from under the seat sides, curving to the pads.
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx * 0.6, sy - 0.15, -0.35),
+      new THREE.Vector3(sx * 0.98, sy + 0.05, -0.45),
+      new THREE.Vector3(sx * 1.0, sy + 0.75, -0.35),
+      new THREE.Vector3(sx * 0.95, sy + 0.85, 0.05),
+      new THREE.Vector3(sx * 0.9, sy + 0.7, 0.35),
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(arm, 24, 0.055, 8), frame));
+    const pad = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.08, 0.75, 2, 0.035), black);
+    pad.position.set(sx * 0.96, sy + 0.9, -0.05);
+    g.add(pad);
+  }
+  return g;
+}
+
 const B = {
   box(f) {
     const g = new THREE.Group();
@@ -426,6 +545,7 @@ const B = {
       }
       return g;
     }
+    if (f.style === 'aeron') return aeronChair();
     if (f.style === 'mesh') {
       // Aeron-style task chair: mesh seat and tall curved mesh back, arms,
       // gas lift and five-star base on casters.
@@ -1559,7 +1679,8 @@ const B = {
     holedBox(g, 2.6, 0.6, 1.7, f.c, 0, 2.3, 0, 0, 0.1, 1.48, 1.03);
     box(g, 2.4, 2.2, 0.03, front, 0, 0.5, 0.86);
     holedBox(g, 2.7, 0.15, 1.8, '#f2f2f0', 0, 2.9, 0, 0, 0.1, 1.4, 0.95, { roughness: 0.2 });
-    basin(g, 0, 3.05, 0.1, 1.4, 0.95, 0.5, '#f2f2f0', { roughness: 0.2 });
+    basin(g, 0, 3.05, 0.1, 1.33, 0.88, 0.5, '#f2f2f0', { roughness: 0.2 });
+    holedBox(g, 1.5, 0.02, 1.05, '#f7f7f5', 0, 3.055, 0.1, 0, 0, 1.33, 0.88, { roughness: 0.2 });
     cyl(g, 0.04, 0.04, 0.5, '#b89a5a', 0, 3.05, -0.55, 8, { metalness: 0.8, roughness: 0.3 });
     return g;
   },
@@ -1586,6 +1707,8 @@ const B = {
     const g = new THREE.Group();
     cyl(g, 0.02, 0.02, 15 - f.y, '#111', 0, 0.7, 0, 4);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 1, roughness: 0.15, flatShading: true }));
+    ball.name = 'discoball';
+    ball.userData.keep = true; // not merged: disco mode spins it
     g.add(ball);
     return g;
   },
@@ -1596,8 +1719,10 @@ const B = {
   sink() {
     const g = new THREE.Group();
     const steel = { metalness: 0.6, roughness: 0.35 };
-    basin(g, 0, 0, 0, 1.6, 1.1, 0.7, '#c4c8cb', steel);
-    holedBox(g, 1.76, 0.02, 1.26, '#d4d7da', 0, 0.004, 0, 0, 0, 1.6, 1.1, steel);
+    // Basin sits just inside the counter's cut-out (no shared faces) and the
+    // thin steel lip rests clearly above the counter top.
+    basin(g, 0, 0, 0, 1.52, 1.02, 0.7, '#c4c8cb', steel);
+    holedBox(g, 1.78, 0.025, 1.28, '#d4d7da', 0, 0.015, 0, 0, 0, 1.52, 1.02, steel);
     const arm = cyl(g, 0.05, 0.05, 1.1, '#151515', 0, 0.06, -0.7, 8, { metalness: 0.4, roughness: 0.4 });
     arm.castShadow = false;
     const spout = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 16, Math.PI), mat('#151515', { metalness: 0.4, roughness: 0.4 }));

@@ -4,6 +4,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { buildFurniture, buildPlanter, mat } from './furniture.js';
 import { levelColliders } from './colliders.js';
 import { signTexture } from './textures.js';
+import { buildExterior } from './exterior.js';
 
 const WALL_COLOR = '#ece8e1';
 const DOOR_TOP = 7.2;
@@ -79,6 +80,23 @@ function buildWall(w, opts = {}) {
             frame.add(sign);
           }
         }
+        if (o.leaf && o.kind === 'door') {
+          // White painted door with a full glass panel, standing open into the
+          // space on the wall's +z side, hinged at the opening's start.
+          const lw = ow - 0.12;
+          const hinge = new THREE.Group();
+          hinge.position.set(o.a + 0.06, 0, t / 2 + 0.03);
+          hinge.rotation.y = -((o.swing ?? 70) * Math.PI) / 180;
+          frame.add(hinge);
+          const white = mat('#f2f1ec', { roughness: 0.6 });
+          const st = 0.3;
+          for (const x of [st / 2, lw - st / 2]) addBox(hinge, st, DOOR_TOP - 0.05, 0.14, white, x, 0, 0);
+          addBox(hinge, lw - 2 * st, 0.4, 0.14, white, lw / 2, DOOR_TOP - 0.45, 0);
+          addBox(hinge, lw - 2 * st, 0.6, 0.14, white, lw / 2, 0, 0);
+          if (o.leaf === 'glazed') addBox(hinge, lw - 2 * st, DOOR_TOP - 1.05, 0.03, mat('#cfe3ea', { roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false }), lw / 2, 0.6, 0);
+          else addBox(hinge, lw - 2 * st, DOOR_TOP - 1.05, 0.1, white, lw / 2, 0.6, 0);
+          for (const s of [-1, 1]) addBox(hinge, 0.06, 0.5, 0.05, mat('#151515', { metalness: 0.4, roughness: 0.45 }), lw - st / 2, 3.0, s * 0.11);
+        }
         if (w.style === 'glass' && o.kind === 'door') {
           // Black steel glass door standing open into the room (Edit Suite photos).
           const lw = Math.min(ow - 0.2, 3.0);
@@ -153,12 +171,18 @@ function buildWall(w, opts = {}) {
       } else if (o.kind === 'window') {
         addBox(frame, ow, WINDOW_SILL, t, wallMat, cx, 0, 0);
         addBox(frame, ow, H - WINDOW_TOP, t, wallMat, cx, WINDOW_TOP, 0);
+        // Clear glass: the painted street outside (exterior.js) shows through.
         const glass = new THREE.Mesh(
-          new THREE.BoxGeometry(ow, WINDOW_TOP - WINDOW_SILL, 0.1),
+          new THREE.BoxGeometry(ow, WINDOW_TOP - WINDOW_SILL, 0.06),
           opts.night
-            ? mat('#1c2740', { emissive: '#1b2a4a', emissiveIntensity: 0.7, roughness: 0.1 })
-            : mat('#dfeaf5', { emissive: '#cfe3f7', emissiveIntensity: 0.9, roughness: 0.1 }),
+            ? mat('#9fb0c8', { transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false })
+            : mat('#dfeaf5', { transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false }),
         );
+        // Mullion cross and frame so it still reads as a window.
+        const frameM = mat('#2a2c30', { roughness: 0.5 });
+        addBox(frame, 0.12, WINDOW_TOP - WINDOW_SILL, 0.12, frameM, cx, WINDOW_SILL, 0);
+        for (const sx of [-1, 1]) addBox(frame, 0.12, WINDOW_TOP - WINDOW_SILL, 0.12, frameM, cx + sx * (ow / 2 - 0.06), WINDOW_SILL, 0);
+        addBox(frame, ow, 0.12, 0.12, frameM, cx, WINDOW_TOP - 0.12, 0);
         glass.position.set(cx, (WINDOW_SILL + WINDOW_TOP) / 2, 0);
         frame.add(glass);
         addBox(frame, ow, 0.12, t + 0.3, mat('#f6f4ef'), cx, WINDOW_SILL - 0.09, 0); // sits proud of the wall top
@@ -574,6 +598,7 @@ export function buildLevel(data, tex, opts = {}) {
   const ceiling = mergeStatic(ceilingRoot);
   ceiling.name = 'ceiling';
   level.add(ceiling);
+  level.add(buildExterior(!!opts.night));
 
   for (const [x, y, z] of lights) {
     const l = opts.night ? new THREE.PointLight('#ffd9a0', 18, 26, 1.5) : new THREE.PointLight('#ffe7c2', 26, 30, 1.4);

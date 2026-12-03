@@ -51,6 +51,26 @@ export class Sfx {
           d[i] = Math.sin(2 * Math.PI * f * t) * env;
         }
       }),
+      // Four-on-the-floor disco loop, 120 bpm, two bars: kick, off-beat
+      // open hats, claps on 2 and 4, and an octave-bouncing bass line.
+      disco: makeBuffer(ctx, 4, (d, r) => {
+        const beat = 0.5;
+        const bass = [55, 110, 55, 110, 65.4, 130.8, 49, 98];
+        for (let i = 0; i < d.length; i++) {
+          const t = i / r;
+          const b = t % beat;
+          const n = Math.floor(t / beat);
+          let s = Math.sin(2 * Math.PI * (50 + 90 * Math.exp(-b * 30)) * b) * Math.exp(-b * 9) * 0.9;
+          const h = (t + beat / 2) % beat;
+          s += (Math.random() * 2 - 1) * Math.exp(-h * 22) * 0.25;
+          if (n % 2 === 1) s += (Math.random() * 2 - 1) * Math.exp(-b * 18) * 0.35;
+          const e = t % (beat / 2);
+          const f = bass[Math.floor(t / (beat / 2)) % bass.length];
+          s += Math.sign(Math.sin(2 * Math.PI * f * t)) * 0.18 * Math.exp(-e * 5);
+          s += Math.sin(2 * Math.PI * 523 * t) * 0.05 * (Math.floor(t * 2) % 4 === 3 ? 1 : 0) * Math.exp(-e * 8);
+          d[i] = s;
+        }
+      }),
       gong: makeBuffer(ctx, 6, (d, r) => {
         // Inharmonic partials with long, uneven decays + a soft mallet thump.
         const parts = [[92, 1.0, 0.55], [139, 0.8, 0.7], [187, 0.65, 0.9], [251, 0.5, 1.2], [323, 0.4, 1.5], [412, 0.3, 2.0], [529, 0.22, 2.6], [688, 0.15, 3.4]];
@@ -100,6 +120,26 @@ export class Sfx {
       }
     }
     loop.audio.setVolume(volume);
+  }
+
+  // A looping positional sound at a world point; returns a stop function.
+  loopAt(scene, name, x, y, z, volume = 1) {
+    if (!this.started) return () => {};
+    const holder = new THREE.Object3D();
+    holder.position.set(x, y, z);
+    scene.add(holder);
+    const a = new THREE.PositionalAudio(this.listener);
+    a.setRefDistance(10);
+    a.setRolloffFactor(0.8);
+    a.setBuffer(this.buffers[name]);
+    a.setLoop(true);
+    a.setVolume(volume);
+    holder.add(a);
+    a.play();
+    return () => {
+      if (a.isPlaying) a.stop();
+      holder.removeFromParent();
+    };
   }
 
   // Fire-and-forget positional sound at a world point.

@@ -22,7 +22,7 @@ export function setupFx(renderer, scene, camera, { night, flashlight, fills }) {
     if (!o.isMesh) return;
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     const glowing = m && m.emissiveIntensity > 0.5;
-    o.castShadow = !o.userData.mirror && !glowing && !(m && m.transparent);
+    o.castShadow = !o.userData.mirror && !o.userData.backdrop && !glowing && !(m && m.transparent);
     o.receiveShadow = true;
   });
 

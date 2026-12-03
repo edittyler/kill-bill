@@ -10,6 +10,7 @@ import { buildNavGrid, cellOf, isFree } from './rat/navGrid.js';
 import { RatAI } from './rat/ratAI.js';
 import { animateRat, buildRat } from './rat/ratModel.js';
 import { DirtSpray } from './game/dirtSpray.js';
+import { Disco, buildDiscoButton, DISCO_BUTTON } from './game/disco.js';
 import { Traps, TRAP_NAMES, BAIT_NAMES } from './game/traps.js';
 import { Snacks } from './game/snacks.js';
 import { Clues } from './game/clues.js';
@@ -116,6 +117,11 @@ const ai = new RatAI({ grid, data: ratData, planters: level.planters, emit: onRa
 const eggSpec = office.furniture.find((f) => f.egg);
 const eggBox = buildEggBox(eggSpec);
 scene.add(eggBox);
+// Easter egg: disco mode (button above the old console TV).
+const discoButton = buildDiscoButton();
+scene.add(discoButton);
+const disco = new Disco(scene, scene.getObjectByName('discoball'), fills);
+let stopDiscoMusic = null;
 const eggGun = buildSquirtGun();
 eggGun.position.set(0, 0.18, 0);
 eggGun.rotation.set(0, 0.7, Math.PI / 2);
@@ -214,7 +220,37 @@ function facingPoint(x, z, maxDist) {
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd);
   const flat = Math.hypot(fwd.x, fwd.z) || 1;
-  return (fwd.x * dx + fwd.z * dz) / (flat * (dist || 1)) > 0.85;
+  if ((fwd.x * dx + fwd.z * dz) / (flat * (dist || 1)) <= 0.85) return false;
+  // Not through a wall: stop just short of the thing (it hangs on one).
+  const k = Math.max(0, (dist - 0.6) / (dist || 1));
+  return los(camera.position.x, camera.position.z, camera.position.x + dx * k, camera.position.z + dz * k);
+}
+
+// The disco button is small and up on the wall: you have to look right at it.
+function facingButton() {
+  const p = new THREE.Vector3(DISCO_BUTTON.x, DISCO_BUTTON.y, DISCO_BUTTON.z);
+  const to = p.sub(camera.position);
+  const dist = to.length();
+  if (dist > 4.5) return false;
+  const fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  return fwd.dot(to.normalize()) > 0.97;
+}
+
+function toggleDisco() {
+  const on = disco.toggle();
+  discoButton.userData.cap.position.x = on ? 0.0 : 0.03;
+  if (on) {
+    stopDiscoMusic = sfx ? sfx.loopAt(scene, 'disco', disco.at.x, disco.at.y, disco.at.z, 0.9) : null;
+    toast('DISCO MODE. The party is on the main floor, so Bill is lying low on the post side.', 5);
+    caption('Disco beat pumping on the main floor', 4);
+    // The music sends him scurrying for the quiet side of the building.
+    if (ai.state !== 'caught') ai.scare(worldNow());
+  } else {
+    stopDiscoMusic?.();
+    stopDiscoMusic = null;
+    toast('Party over. Bill will start wandering the whole office again.', 3.5);
+  }
 }
 
 function hitGong() {
@@ -233,6 +269,7 @@ function worldNow() {
     time,
     lit: billIsLit(),
     los,
+    disco: disco.on,
   };
 }
 
@@ -342,6 +379,9 @@ function facingEggBox() {
 
 function computeTarget() {
   camera.updateMatrixWorld();
+  if (facingButton()) {
+    return disco.on ? { kind: 'disco', prompt: `${KEY.use}: end the party` } : { kind: 'disco', prompt: `${KEY.use}: press the little red button` };
+  }
   if (facingPoint(GONG.x, GONG.z, 6)) {
     if (haveMallet) return { kind: 'gong', prompt: `${KEY.use}: hit the gong` };
   }
@@ -412,6 +452,8 @@ function use() {
     toast(`${swapped ? 'Squirt gun back in its box. ' : ''}Got the gong mallet. Go on, hit it. (${KEY.drop} to put it back)`, 3.5);
   } else if (t.kind === 'gong') {
     hitGong();
+  } else if (t.kind === 'disco') {
+    toggleDisco();
   } else if (t.kind === 'eggbox') {
     eggState = 'open';
     eggBox.userData.opening = true;
@@ -736,6 +778,7 @@ renderer.setAnimationLoop((now) => {
       time,
       lit,
       los,
+      disco: disco.on,
     });
     snacks.update(dt);
     clues.update(time);
@@ -754,6 +797,7 @@ renderer.setAnimationLoop((now) => {
 
   // Easter egg: box flaps, poison droplets, hits on Bill
   animateEggBox(eggBox, dt);
+  disco.update(dt);
   if (gun.held) {
     const target = ai.visible && ai.state !== 'caught' ? new THREE.Vector3(ai.pos.x, ai.pos.y + 0.28 * billScale(time), ai.pos.z) : null;
     if (gun.update(dt, target) && active) {
@@ -836,6 +880,7 @@ renderer.setAnimationLoop((now) => {
 });
 
 // Exposed for automated checks (Playwright).
+window.__toggleDisco = toggleDisco; // test hook
 window.__game = {
   player, level, scene, ai, traps, snacks, clues, grid, camera, gun, eggBox,
   get time() { return time; },

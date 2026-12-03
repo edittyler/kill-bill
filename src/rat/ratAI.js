@@ -7,6 +7,9 @@ import { findPath, nearestFree, cellOf, isFree, CELL } from './navGrid.js';
 //          any time he notices you: flee -> hide
 //          stepping on a trap: caught, or (on a miss) flee + remember.
 
+// x of the wall with the doorway between the post side (west) and the main floor.
+export const POST_SIDE_X = 36.6;
+
 export const TUNING = {
   walk: 5.5,
   flee: 12,
@@ -225,6 +228,9 @@ export class RatAI {
       let weight = w / (1 + dist2(this.pos.x, this.pos.z, x, z) / 35);
       if (dist2(player.x, player.z, x, z) < 10) weight *= 0.15;
       if (this.inDanger(x, z, time)) weight *= 0.05;
+      // Disco mode: the party is on the east side, so he keeps to the quiet
+      // post side (west of the doorway by the phone booths and kitchen).
+      if (world.disco) weight *= x < POST_SIDE_X ? 5 : 0.12;
       cands.push([weight, goal]);
     };
 
@@ -277,7 +283,7 @@ export class RatAI {
       const at = h.route ? this.routes[h.route].at(-1) : pt(h.entry);
       const dPlayer = dist2(player.x, player.z, at.x, at.z);
       if (dPlayer < 10) continue;
-      const score = dPlayer - 0.6 * dist2(this.pos.x, this.pos.z, at.x, at.z) + (h.visible ? 0 : 6);
+      const score = dPlayer - 0.6 * dist2(this.pos.x, this.pos.z, at.x, at.z) + (h.visible ? 0 : 6) + (world.disco && at.x < POST_SIDE_X ? 25 : 0);
       if (!best || score > best.score) best = { h, score };
     }
     const h = best ? best.h : this.hideouts.find((x) => !x.visible);

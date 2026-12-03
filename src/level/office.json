@@ -232,7 +232,6 @@
     {"t": "standdesk", "x": 59.6, "z": 51.1, "w": 4.6, "d": 2.5, "rot": 0},
     {"t": "chair", "x": 59.6, "z": 46.4, "rot": 0, "style": "aeron"},
     {"t": "chair", "x": 59.6, "z": 53.3, "rot": 180, "style": "aeron"},
-    {"t": "chair", "x": 64.4, "z": 47.6, "rot": -120, "style": "mesh"},
     {"t": "discoball", "x": 47.5, "z": 50.4, "y": 10.6},
     {"t": "table", "x": 44.1, "z": 24.8, "w": 7.2, "d": 3.4, "h": 2.5, "rot": 90, "c": "#4a2e1c", "style": "slab"},
     {"t": "ovaltable", "x": 44.1, "z": 30.8, "w": 4.8, "d": 3.6, "h": 2.5, "rot": 90, "c": "#f7f7f4", "edge": "#ecebe6", "legs": "splay"},

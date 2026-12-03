@@ -223,7 +223,7 @@ export function buildStairwell(scene, tex, colliders, signTexture) {
   // Murals.
   decal(g, tex.ufo, 4.2, 4.6, S.x0 + 0.03, 8.0, zMid, Math.PI / 2);
   box(g, 0.03, dado, width, '#6b6e73', S.x0 + 0.03, dado / 2, zMid);
-  decal(g, farFromOrdinary(), 7.6, 4.75, 37.6, 4.9, S.zS - 0.05, Math.PI);
+  decal(g, farFromOrdinary(), 7.6, 4.75, 38.8, 1.6, S.zS - 0.05, Math.PI);
   decal(g, secondFloor(tex['vagrants-logo-white']?.image), 6.4, 3.2, 47.8, S.bottomY + 6.6, S.zN + 0.05, 0);
 
   // Street door: glass with the red VAGRANTS logo.

@@ -526,7 +526,7 @@ function squirt() {
     if (!triggerHeld || toastTimer <= 0) toast('The squirt gun is empty.', 2);
     return;
   }
-  if (gun.fire()) sfx?.playAt(scene, 'crinkle', camera.position.x, camera.position.y - 0.4, camera.position.z, 0.25);
+  if (gun.fire()) sfx?.playAt(scene, 'squirt', camera.position.x, camera.position.y - 0.4, camera.position.z, 0.35);
   updateInventory();
 }
 

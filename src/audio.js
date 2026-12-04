@@ -43,6 +43,33 @@ export class Sfx {
       scurry: makeBuffer(ctx, 1.2, (d, r) => clicks(d, r, 34, 0.006, 0, 0)),
       dig: makeBuffer(ctx, 1.6, (d, r) => clicks(d, r, 14, 0.05, 0, 0.25)),
       crinkle: makeBuffer(ctx, 1.2, (d, r) => clicks(d, r, 60, 0.004, 0, 0.9)),
+      // Squirt gun, like a spray bottle trigger: a plastic "tch" as the
+      // trigger snaps, then a short, bright "psst" of fine mist (high-passed
+      // noise that cuts off cleanly), and a softer click as it springs back.
+      squirt: makeBuffer(ctx, 0.3, (d, r) => {
+        let a1 = 0;
+        let a2 = 0;
+        let prev = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / r;
+          const n = Math.random() * 2 - 1;
+          // Two cascaded one-pole high-pass stages: keep only the airy top end.
+          const h1 = n - a1;
+          a1 += h1 * 0.25;
+          const h2 = h1 - a2;
+          a2 += h2 * 0.35;
+          const fine = h2 * 0.7 + (h2 - prev) * 0.3;
+          prev = h2;
+          let env = 0;
+          if (t > 0.008 && t < 0.17) {
+            const u = (t - 0.008) / 0.162;
+            env = Math.min(1, u * 14) * (1 - u * 0.35) * (u > 0.85 ? (1 - u) / 0.15 : 1);
+          }
+          const tch = t < 0.004 ? (Math.random() * 2 - 1) * (1 - t / 0.004) * 0.9 + Math.sin(2 * Math.PI * 3200 * t) * (1 - t / 0.004) * 0.5 : 0;
+          const back = t > 0.2 && t < 0.204 ? (Math.random() * 2 - 1) * (1 - (t - 0.2) / 0.004) * 0.35 : 0;
+          d[i] = fine * env + tch + back;
+        }
+      }),
       squeak: makeBuffer(ctx, 0.35, (d, r) => {
         for (let i = 0; i < d.length; i++) {
           const t = i / r;
